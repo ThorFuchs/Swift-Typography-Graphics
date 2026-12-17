@@ -60,6 +60,7 @@ final class TypographyGraphicsTests: XCTestCase {
         let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity), makeFont(other)]))
         let anatomy = try engine.render(.init(profile: .glyphAnatomy, data: .init(font: identity, glyph: "U+0041")))
         XCTAssertTrue(anatomy.contains("baseline 0.000"))
+        XCTAssertTrue(anatomy.contains("U+0041"))
         XCTAssertTrue(anatomy.contains("Advance 600.000"))
         XCTAssertTrue(anatomy.contains("cap height 700.000"))
         let svg = try engine.render(.init(profile: .familyGrid, data: .init(fonts: [identity, other], scalars: ["U+0041"])))
@@ -130,6 +131,7 @@ extension TypographyGraphicsTests {
         }
         let waterfall = try engine.render(requests[5])
         XCTAssertEqual(waterfall.components(separatedBy: "<path ").count - 1, 6)
+        XCTAssertEqual(waterfall.components(separatedBy: "32.000 px").count - 1, 1)
         let roles = try engine.render(requests[6])
         XCTAssertTrue(roles.contains("line 120.000 px"))
     }

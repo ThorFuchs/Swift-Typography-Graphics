@@ -92,3 +92,19 @@ Serif font files as test inputs (no binaries or derived snapshots committed):
 See README for one request + one explicit font file manifest, or build the
 full study with three pinned test files. All snapshots are intermediate
 proof material in the output directory. Original fonts are not copied.
+
+## Remote qualification and visual review
+
+Linux x86_64 Swift 6.4.3 run [50045692283](https://github.com/ThorFuchs/Swift-Typography-Graphics/actions/runs/50045692283)
+at commit `2d655b7cb654143e493716cf393db1ad62b4c137`:
+- 8/8 Swift tests passed, zero failures.
+- HarfBuzz 8.3.0 / FontTools 4.61.1 generated the 11/11 real-font native SVG
+  witnesses; 23 schemas, 11 valid and 33 invalid requests, matching ligature
+  and kerning measurements. Artifact 17111511179 SHA-256
+  `918df8e676e041c2db76ea373e96a1087dd50c061d61ea41b0b218db6aab0bb6`.
+- Download verified against the artifact digest. All 11 SVGs rasterized for
+  visual inspection. Found duplicate waterfall size labels and a truncated
+  anatomy codepoint in a bounded title; visual repair uses compact
+  waterfall rows with one size label, and an independent scalar metadata
+  label. Regression test assertions added; requalify the repaired commit.
+- No Apple/WASI or pixel-identical cross-renderer qualification implied.

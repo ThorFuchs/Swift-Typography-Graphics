@@ -166,9 +166,9 @@ public struct TypographyRenderer: Sendable {
         try checkCanvas(width, height)
         let ox = 56 - loX * s, baseline = 90 + hiY * s
         let right = width - 190
-        let title = font.family + " / glyph anatomy" + (showCode ? " / " + scalar : "")
+        let title = "Glyph anatomy / " + font.family
         var body = SVG.boundedLabel(24, 34, title, size: 20, maxWidth: width - 48)
-        body += SVG.label(24, 56, "Font units • UPM \(font.unitsPerEm) • glyph ID \(glyph.glyphID)", size: 12, color: "#526473")
+        body += SVG.label(24, 56, "Font units • " + (showCode ? scalar + " • " : "") + "UPM \(font.unitsPerEm) • glyph ID \(glyph.glyphID)", size: 12, color: "#526473")
         var guides: [(String, Double)] = [("ascender", font.ascender), ("baseline", 0), ("descender", font.descender)]
         if let cap = font.capHeight { guides.append(("cap height", cap)) }
         if let x = font.xHeight { guides.append(("x-height", x)) }
@@ -362,7 +362,7 @@ extension TypographyRenderer {
                 throw TypographyError.invalidRequest("waterfall requires 2...12 strictly increasing px sizes.")
             }
             let font = try oneFont(), key = try sampleOr("sample.pangram.en")
-            rows = try sizes.map { try row(font, key, $0, SVG.n($0) + " px") }
+            rows = try sizes.map { try row(font, key, $0, "") }
             title = "Waterfall / " + font.family
         case .typeScale:
             guard p.emSize == nil, d.font == nil, d.fonts == nil, d.sample == nil,
@@ -394,21 +394,24 @@ extension TypographyRenderer {
         let extents = rows.map { $0.extent() }
         let sampleWidth = extents.map { $0.right - $0.left }.max() ?? 0
         let width = max(520, sampleWidth + 64)
-        let height = 88 + extents.reduce(0) { $0 + $1.top - $1.bottom + 74 }
+        let height = 88 + zip(rows, extents).reduce(0.0) { $0 + $1.1.top - $1.1.bottom + ($1.0.label.isEmpty ? 57 : 74) }
         try checkCanvas(width, height)
         var body = SVG.boundedLabel(24, 34, title, size: 22, maxWidth: width - 48)
         body += SVG.label(24, 56, "Positioned glyph outlines • exact source face • unscaled label text", size: 12, color: "#526473")
         var y = 74.0
         for (row, extent) in zip(rows, extents) {
-            let base = y + 50 + extent.top
+            let compact = row.label.isEmpty
+            let base = y + (compact ? 33 : 50) + extent.top
             let origin = 32 - extent.left
             let scale = row.em / Double(row.font.unitsPerEm)
             var cursor = 0.0
             let metrics = SVG.n(row.em) + " px"
                 + (row.lineHeight.map { " / line " + SVG.n($0) + " px" } ?? "")
             // Never truncate evaluated numeric metrics when a long family name uses the label budget.
-            body += SVG.boundedLabel(24, y + 17, row.label, size: 13, maxWidth: width - 48, color: "#526473")
-            body += SVG.label(24, y + 34, metrics, size: 12, color: "#526473")
+            if !compact {
+                body += SVG.boundedLabel(24, y + 17, row.label, size: 13, maxWidth: width - 48, color: "#526473")
+            }
+            body += SVG.label(24, y + (compact ? 17 : 34), metrics, size: 12, color: "#526473")
             body += SVG.line(24, base, width - 24, base, color: "#c5d2d1")
             for glyph in row.run.glyphs {
                 if !glyph.outline.isEmpty {
@@ -417,7 +420,7 @@ extension TypographyRenderer {
                 }
                 cursor += glyph.xAdvance
             }
-            y += extent.top - extent.bottom + 74
+            y += extent.top - extent.bottom + (compact ? 57 : 74)
             body += SVG.line(24, y - 6, width - 24, y - 6, color: "#d8dfdf")
         }
         return SVG.document(width, height, title: title, body: body)
