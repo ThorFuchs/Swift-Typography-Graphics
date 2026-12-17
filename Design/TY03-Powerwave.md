@@ -20,7 +20,7 @@ color emoji are the four remaining profile implementations.
   a font provides the style.
 - shaping.diacritics: 1–6 samples containing literal combining marks; mark and mkmk
   both off/on, with unrelated defaults intact. HarfBuzz can still compose or
-  decompose as part of shaping; exact input UTF-8 is retained in the key.
+  decompose as part of shaping; exact input UTF-8 is retained in the key. Visible max absolute x/y offset deltas are reported when glyph IDs and clusters match; otherwise no direct offset comparison is asserted.
 - shaping.feature-proof: one sample, two to six custom labelled trials, each
   zero to twelve distinct four ASCII alphanumeric feature tags with integer
   values 0–65535. Entire run scope only; unspecified tags remain HarfBuzz default.
@@ -59,3 +59,5 @@ No font binary committed.
 Three variation profiles and emoji atlas not implemented. Host-only font preparation
 still separate; no shared Graphics Design resource/font resolver/theme, no platform
 fallback, no in-process shaper, no Apple/WASI qualification. No release or tag.
+
+Initial CI 50052707597: 15/15 Swift tests, 7 TY03 + 24 earlier native SVGs; 29 trials, 146 positioned glyphs. All seven new graphics visually inspected. All 24 previous SVGs were byte-identical to TY02 evidence. Final visual pass tightens feature headers and exposes mark offset deltas; final CI must requalify.

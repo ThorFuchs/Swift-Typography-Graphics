@@ -857,8 +857,12 @@ extension TypographyRenderer {
         }}
         let widest = dimensions.flatMap { $0 }.map { $0.right - $0.left }.max() ?? 0
         let cw = max(360, widest + 38), width = 48 + Double(trials.count) * cw
+        let featureRows = max(1, ((trials.map { $0.features.count }.max() ?? 0) + 2) / 3)
+        let headerHeight = 94.0 + Double(featureRows - 1) * 15
+        let isMarkStudy = profile == .diacritics
+        let footerHeight = isMarkStudy ? 104.0 : 88.0
         let groupHeights = dimensions.map { group in
-            (group.map(\.top).max() ?? 0) - (group.map(\.bottom).min() ?? 0) + 230
+            (group.map(\.top).max() ?? 0) - (group.map(\.bottom).min() ?? 0) + headerHeight + footerHeight
         }
         let height = 114 + groupHeights.reduce(0,+)
         try checkCanvas(width, height)
@@ -886,7 +890,7 @@ extension TypographyRenderer {
         var y = 100.0
         for (groupIndex, group) in groups.enumerated() {
             let extents = dimensions[groupIndex], top = extents.map(\.top).max() ?? 0, bottom = extents.map(\.bottom).min() ?? 0
-            let gh = groupHeights[groupIndex], baseline = y + 142 + top
+            let gh = groupHeights[groupIndex], baseline = y + headerHeight + top
             let key = group[0].key, codes = key.text.unicodeScalars.map { ScalarCode.canonical($0.value) }.joined(separator: " ")
             body += "<g data-sample=\"\(SVG.escape(key.text))\" data-sample-index=\"\(groupIndex)\"><title>\(SVG.escape(codes))</title>"
             body += SVG.boundedLabel(24, y + 19, "Sample: " + key.text + "  /  " + codes, size: 13, maxWidth: width - 48)
@@ -916,10 +920,21 @@ extension TypographyRenderer {
                     body += "</g>"
                     cursor += glyph.xAdvance
                 }
-                let metricY = y + gh - 63
+                let metricY = y + gh - (isMarkStudy ? 79 : 63)
                 body += SVG.label(x + 12, metricY, summary, size: 13, color: i == 0 ? "#526473" : "#087b78")
-                body += SVG.label(x + 12, metricY + 18, "\(run.glyphs.count) glyphs · advance \(SVG.n(a))", size: 12)
+                let glyphLabel = run.glyphs.count == 1 ? "glyph" : "glyphs"
+                body += SVG.label(x + 12, metricY + 18, "\(run.glyphs.count) \(glyphLabel) · advance \(SVG.n(a))", size: 12)
                 body += SVG.label(x + 12, metricY + 35, "Delta \(SVG.n(delta)) font units", size: 12)
+                if isMarkStudy {
+                    let ref = group[0]
+                    if ref.glyphs.map(\.glyphID) == run.glyphs.map(\.glyphID), ref.glyphs.map(\.cluster) == run.glyphs.map(\.cluster) {
+                        let dx = zip(ref.glyphs,run.glyphs).map { abs($0.0.xOffset - $0.1.xOffset) }.max() ?? 0
+                        let dy = zip(ref.glyphs,run.glyphs).map { abs($0.0.yOffset - $0.1.yOffset) }.max() ?? 0
+                        body += SVG.label(x + 12, metricY + 52, "Max offset delta |x| \(SVG.n(dx)) · |y| \(SVG.n(dy))", size: 12, color: "#526473")
+                    } else {
+                        body += SVG.label(x + 12, metricY + 52, "Offset delta not comparable: glyph sequence changed", size: 10, color: "#526473")
+                    }
+                }
                 body += "</g>"
             }
             body += "</g>"

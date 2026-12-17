@@ -116,6 +116,10 @@ def qualify(out, paths, native):
                         assert bool(n.findall(NS+"path"))==bool(g["outline"])
                 if name=="numeral-no-effect":assert sum(n.attrib["data-effect"]=="No observed difference" for n in groups)==3
                 if name=="feature-proof":assert groups[-1].attrib["data-effect"]=="No observed difference"
+                if name=="diacritics":
+                    labels=[n.text or "" for n in tree.iter(NS+"text")]
+                    assert "Max offset delta |x| 90.000 · |y| 1.000" in labels
+                    assert sum(t.startswith("Max offset delta |x| 0.000") for t in labels)==3
     if native:assert len(list(out.glob("*.svg")))==len(requests)
     reg=json.loads((ROOT/"Catalog/profiles.json").read_text())
     evidence=dict(registry=len(reg["profiles"]),rendererCandidates=sum(x["status"]!="planned" for x in reg["profiles"]),
