@@ -394,19 +394,21 @@ extension TypographyRenderer {
         let extents = rows.map { $0.extent() }
         let sampleWidth = extents.map { $0.right - $0.left }.max() ?? 0
         let width = max(520, sampleWidth + 64)
-        let height = 88 + extents.reduce(0) { $0 + $1.top - $1.bottom + 58 }
+        let height = 88 + extents.reduce(0) { $0 + $1.top - $1.bottom + 74 }
         try checkCanvas(width, height)
         var body = SVG.boundedLabel(24, 34, title, size: 22, maxWidth: width - 48)
         body += SVG.label(24, 56, "Positioned glyph outlines • exact source face • unscaled label text", size: 12, color: "#526473")
         var y = 74.0
         for (row, extent) in zip(rows, extents) {
-            let base = y + 34 + extent.top
+            let base = y + 50 + extent.top
             let origin = 32 - extent.left
             let scale = row.em / Double(row.font.unitsPerEm)
             var cursor = 0.0
-            let label = row.label + " / " + SVG.n(row.em) + " px"
+            let metrics = SVG.n(row.em) + " px"
                 + (row.lineHeight.map { " / line " + SVG.n($0) + " px" } ?? "")
-            body += SVG.boundedLabel(24, y + 17, label, size: 13, maxWidth: width - 48, color: "#526473")
+            // Never truncate evaluated numeric metrics when a long family name uses the label budget.
+            body += SVG.boundedLabel(24, y + 17, row.label, size: 13, maxWidth: width - 48, color: "#526473")
+            body += SVG.label(24, y + 34, metrics, size: 12, color: "#526473")
             body += SVG.line(24, base, width - 24, base, color: "#c5d2d1")
             for glyph in row.run.glyphs {
                 if !glyph.outline.isEmpty {
@@ -415,7 +417,7 @@ extension TypographyRenderer {
                 }
                 cursor += glyph.xAdvance
             }
-            y += extent.top - extent.bottom + 58
+            y += extent.top - extent.bottom + 74
             body += SVG.line(24, y - 6, width - 24, y - 6, color: "#d8dfdf")
         }
         return SVG.document(width, height, title: title, body: body)
