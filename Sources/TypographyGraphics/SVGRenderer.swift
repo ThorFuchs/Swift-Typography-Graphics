@@ -551,7 +551,7 @@ extension TypographyRenderer {
                 let origin = x + cw / 2 - (b.minX + b.maxX) * scale / 2
                 body += SVG.path(glyph.outline, x: origin, y: y + 9 + top, scale: scale)
             } else {
-                body += SVG.boundedLabel(x + 8, y + 28, state.capitalized, size: 11, maxWidth: cw - 14, color: state == "missing" ? "#8e482d" : "#526473")
+                body += SVG.label(x + 8, y + 28, state.capitalized, size: 11, color: state == "missing" ? "#8e482d" : "#526473")
             }
             body += SVG.label(x + 8, y + ch - 11, code, size: 11, color: "#526473")
             body += "</g>"
