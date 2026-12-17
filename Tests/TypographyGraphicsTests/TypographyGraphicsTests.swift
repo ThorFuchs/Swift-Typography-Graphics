@@ -337,7 +337,7 @@ extension TypographyGraphicsTests {
         let req = SpecimenRequest(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,900])))
         let svg = try renderer.render(req)
         XCTAssertEqual(svg,try renderer.render(req))
-        XCTAssertTrue(svg.contains("wght 900.000"))
+        XCTAssertTrue(svg.contains("wght 900"))
         XCTAssertThrowsError(try renderer.render(.init(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[100,400])))))
         XCTAssertThrowsError(try renderer.render(.init(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,901])))))
         XCTAssertThrowsError(try renderer.render(.init(profile:.axisMatrix,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,900]),y:.init(tag:"wght",values:[100,400])))))
@@ -361,6 +361,7 @@ extension TypographyGraphicsTests {
         XCTAssertTrue(svg.contains("fill=\"#0000ff\""))
         XCTAssertTrue(svg.contains("fill-opacity=\"0.502\""))
         XCTAssertTrue(svg.contains("Unsupported sequence"))
+        XCTAssertTrue(svg.contains("<title>Synthetic test color — U+1F600</title>"))
         XCTAssertThrowsError(try renderer.render(.init(profile:.emojiAtlas,data:req.data,properties:.init(page:2,pageSize:2))))
     }
 }

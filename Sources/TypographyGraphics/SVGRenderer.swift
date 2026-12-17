@@ -982,7 +982,11 @@ extension TypographyRenderer {
             guard let run = inventory.runs.first(where: { $0.coordinates == coords && $0.run.key.matches(key) }) else {
                 throw TypographyError.shapedRunUnavailable("Exact variable coordinates")
             }
-            let values = coords.map { "\($0.tag) \(SVG.n($0.value))" }.joined(separator: " · ")
+            let values = coords.map { coordinate in
+                let raw = String(coordinate.value)
+                let value = raw.hasSuffix(".0") ? String(raw.dropLast(2)) : raw
+                return "\(coordinate.tag) \(value)"
+            }.joined(separator: " · ")
             rows.append(.init(font: font, run: run.run, em: em, label: prefix + values, lineHeight: nil))
         }
         let fixed = d.fixed ?? []
@@ -1024,7 +1028,8 @@ extension TypographyRenderer {
         let extents = rows.map { $0.extent() }
         let left = extents.map { $0.left }.min() ?? 0, right = extents.map { $0.right }.max() ?? 0
         let up = extents.map { $0.top }.max() ?? 0, down = extents.map { $0.bottom }.min() ?? 0
-        let cw = max(220,right-left+36), ch = up-down+64
+        let labelWidth = Double(rows.map { $0.label.count }.max() ?? 0) * 9 + 30
+        let cw = max(220,max(right-left+36,labelWidth)), ch = up-down+64
         let width = Double(columns)*cw+48, height = Double(rows.count/columns)*ch+86
         try checkCanvas(width,height)
         var body = SVG.boundedLabel(24,34,title,size:22,maxWidth:width-48)
@@ -1055,6 +1060,8 @@ extension TypographyRenderer {
         body += SVG.label(20,54,"17.0.0 · page \(page.page) / \((page.total+page.pageSize-1)/page.pageSize) · \(page.total) sequences",size:12)
         for (i,entry) in page.entries.enumerated() {
             let x = 20+Double(i%columns)*cw, y = 68+Double(i/columns)*ch
+            let detail = entry.label + " — " + entry.sequence.joined(separator: " ")
+            body += "<g><title>\(SVG.escape(detail))</title>"
             body += SVG.rect(x,y,cw,ch,fill:"#ffffff",stroke:"#d8dfdf")
             if entry.layers.isEmpty {
                 body += SVG.label(x+12,y+em/2+12,"Unsupported sequence",size:12)
@@ -1071,6 +1078,7 @@ extension TypographyRenderer {
             body += SVG.boundedLabel(x+10,y+em+32,entry.label,size:12,maxWidth:cw-20)
             if codes { body += SVG.boundedLabel(x+10,y+em+49,entry.sequence.joined(separator:" "),size:10,maxWidth:cw-20) }
             body += SVG.label(x+10,y+em+66,entry.glyphID == nil ? "No COLRv0 glyph" : "COLRv0 / CPAL 0",size:10,color:"#526473")
+            body += "</g>"
         }
         body += SVG.boundedLabel(20,height-18,"OpenMoji by HfG Schwäbisch Gmünd and contributors · CC BY-SA 4.0 · openmoji.org",size:11,maxWidth:width-40)
         return SVG.document(width,height,title:title,body:body)

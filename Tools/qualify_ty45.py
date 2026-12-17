@@ -79,10 +79,17 @@ def qualify(roboto, emoji, catalog, out, native):
             tree=ET.parse(svg)
             paths_svg=tree.findall(".//s:path",ns)
             assert len(paths_svg)==wanted,(name,len(paths_svg),wanted)
-            if p.startswith("variation"):assert all(x.attrib["fill"]=="#192e3d" for x in paths_svg)
+            if p.startswith("variation"):
+                assert all(x.attrib["fill"]=="#192e3d" for x in paths_svg)
+                if p=="variation.axis-matrix":
+                    labels=[t.text or "" for t in tree.findall(".//s:text",ns)]
+                    assert "wdth 87.5 · wght 400" in labels,labels
+                    assert not any("…" in t for t in labels),labels
             else:
                 assert len({x.attrib["fill"] for x in paths_svg})>1
                 assert "CC BY-SA 4.0" in svg.read_text()
+                titles={t.text for t in tree.findall(".//s:g/s:title",ns)}
+                assert titles=={e2["label"]+" — "+" ".join(e2["sequence"]) for e2 in e["entries"]}
         # Invalid semantic variation requests must fail before snapshot or at native dispatch.
         if p=="variation.axis-matrix":
             for bad_data in ({**d,"y":d["x"]},{**d,"x":{"tag":"wdth","values":[75,101]}}):
