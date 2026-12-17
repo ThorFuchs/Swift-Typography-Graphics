@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Typography TY02 request",
+  "title": "Typography TY03 request",
   "oneOf": [
     {
       "type": "object",
@@ -1826,6 +1826,781 @@
                 "cap-height",
                 "x-height"
               ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.geometry.spacing"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "scalars": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^U\\+(?:[0-9A-C][0-9A-F]{3}|D[0-7][0-9A-F]{2}|[E-F][0-9A-F]{3}|[1-9A-F][0-9A-F]{4}|10[0-9A-F]{4})$"
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "font",
+            "scalars"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.geometry.kerning-pairs"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "preset"
+                      },
+                      "value": {
+                        "enum": [
+                          "sample.pangram.en",
+                          "sample.pangram.de",
+                          "sample.mixed-case",
+                          "sample.confusables",
+                          "sample.financial",
+                          "sample.greek",
+                          "sample.math-inline",
+                          "sample.kerning"
+                        ]
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "font",
+            "samples"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.shaping.ligatures"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "preset"
+                      },
+                      "value": {
+                        "enum": [
+                          "sample.pangram.en",
+                          "sample.pangram.de",
+                          "sample.mixed-case",
+                          "sample.confusables",
+                          "sample.financial",
+                          "sample.greek",
+                          "sample.math-inline",
+                          "sample.kerning"
+                        ]
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "font",
+            "samples"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.shaping.numeral-styles"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "sample": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "text"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "language": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]{1,32}$"
+                    },
+                    "script": {
+                      "enum": [
+                        "Latn",
+                        "Grek"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "preset"
+                    },
+                    "value": {
+                      "enum": [
+                        "sample.pangram.en",
+                        "sample.pangram.de",
+                        "sample.mixed-case",
+                        "sample.confusables",
+                        "sample.financial",
+                        "sample.greek",
+                        "sample.math-inline",
+                        "sample.kerning"
+                      ]
+                    },
+                    "language": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]{1,32}$"
+                    },
+                    "script": {
+                      "enum": [
+                        "Latn",
+                        "Grek"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "font"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.shaping.diacritics"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "samples": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "text"
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "preset"
+                      },
+                      "value": {
+                        "enum": [
+                          "sample.pangram.en",
+                          "sample.pangram.de",
+                          "sample.mixed-case",
+                          "sample.confusables",
+                          "sample.financial",
+                          "sample.greek",
+                          "sample.math-inline",
+                          "sample.kerning"
+                        ]
+                      },
+                      "language": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9-]{1,32}$"
+                      },
+                      "script": {
+                        "enum": [
+                          "Latn",
+                          "Grek"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "font",
+            "samples"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.shaping.feature-proof"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "sample": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "text"
+                    },
+                    "value": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "language": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]{1,32}$"
+                    },
+                    "script": {
+                      "enum": [
+                        "Latn",
+                        "Grek"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "const": "preset"
+                    },
+                    "value": {
+                      "enum": [
+                        "sample.pangram.en",
+                        "sample.pangram.de",
+                        "sample.mixed-case",
+                        "sample.confusables",
+                        "sample.financial",
+                        "sample.greek",
+                        "sample.math-inline",
+                        "sample.kerning"
+                      ]
+                    },
+                    "language": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9-]{1,32}$"
+                    },
+                    "script": {
+                      "enum": [
+                        "Latn",
+                        "Grek"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "value"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "trials": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "features": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tag": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9]{4}$"
+                        },
+                        "value": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 65535
+                        }
+                      },
+                      "required": [
+                        "tag",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 0,
+                    "maxItems": 12,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "label",
+                  "features"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2,
+              "maxItems": 6,
+              "uniqueItems": false
+            }
+          },
+          "required": [
+            "font",
+            "sample",
+            "trials"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
             }
           },
           "required": [],

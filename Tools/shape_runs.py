@@ -33,12 +33,61 @@ def resolve(sample):
         raise ValueError("Invalid bounded shaping sample")
     if any(unicodedata.category(c) == "Cf" or not any(a <= ord(c) <= b for a,b in ranges) for c in text):
         raise ValueError("Unsupported LTR shaping scalar")
-    return {"text":text,"language":lang,"script":script}
+    settings=sample.get("features",[])
+    if not isinstance(settings,list) or len(settings)>12:raise ValueError("Invalid feature overrides")
+    tags=set()
+    for setting in settings:
+        if (not isinstance(setting,dict) or set(setting)!={"tag","value"} or
+            not isinstance(setting["tag"],str) or not re.fullmatch(r"[A-Za-z0-9]{4}",setting["tag"]) or
+            type(setting["value"]) is not int or not 0<=setting["value"]<=65535 or setting["tag"] in tags):
+            raise ValueError("Invalid or duplicate feature override")
+        tags.add(setting["tag"])
+    key={"text":text,"language":lang,"script":script}
+    if settings:key["features"]=sorted(settings,key=lambda x:x["tag"])
+    return key
 
 class Info(C.Structure):
     _fields_ = [(name,C.c_uint32) for name in ("codepoint","mask","cluster","var1","var2")]
 class Position(C.Structure):
     _fields_ = [(name,C.c_int32) for name in ("x_advance","y_advance","x_offset","y_offset","var")]
+
+class Feature(C.Structure):
+    _fields_=[(name,C.c_uint32) for name in ("tag","value","start","end")]
+
+def trial(label, **settings):
+    return {"label":label,"features":[{"tag":tag,"value":value} for tag,value in settings.items()]}
+TRIALS={
+    "typography.geometry.kerning-pairs":[trial("Kerning off",kern=0),trial("Kerning on",kern=1)],
+    "typography.shaping.ligatures":[trial("Ligatures off",liga=0,clig=0,dlig=0),
+        trial("Standard",liga=1,clig=1,dlig=0),trial("Discretionary",liga=1,clig=1,dlig=1)],
+    "typography.shaping.numeral-styles":[trial("Lining / tabular",lnum=1,onum=0,pnum=0,tnum=1),
+        trial("Lining / proportional",lnum=1,onum=0,pnum=1,tnum=0),
+        trial("Oldstyle / tabular",lnum=0,onum=1,pnum=0,tnum=1),
+        trial("Oldstyle / proportional",lnum=0,onum=1,pnum=1,tnum=0)],
+    "typography.shaping.diacritics":[trial("Mark positioning off",mark=0,mkmk=0),
+        trial("Mark positioning on",mark=1,mkmk=1)]
+}
+
+def study_samples(request):
+    d=request["data"]; profile=request["profile"]
+    trials=TRIALS.get(profile) or d.get("trials",[])
+    samples=d.get("samples") or [d.get("sample",{"kind":"text","value":"0123456789"})]
+    if not 1<=len(samples)<=6 or not 2<=len(trials)<=6:raise ValueError("Invalid study extent")
+    keys=[resolve(s) for s in samples]
+    if any(len(k["text"].encode())>96 for k in keys):raise ValueError("Study sample exceeds 96 UTF-8 bytes")
+    if len({(k["text"],k["language"],k["script"]) for k in keys})!=len(keys):raise ValueError("Duplicate study sample")
+    if profile=="typography.geometry.kerning-pairs" and any(len(k["text"])!=2 or any(unicodedata.category(c)[0] in "MCZ" for c in k["text"]) for k in keys):
+        raise ValueError("Expected two non-mark, non-space scalar pair")
+    if profile=="typography.shaping.diacritics" and any(not any(unicodedata.category(c).startswith("M") for c in k["text"]) for k in keys):
+        raise ValueError("Diacritic study requires literal combining mark")
+    if profile=="typography.shaping.numeral-styles" and not any("0"<=c<="9" for c in keys[0]["text"]):
+        raise ValueError("Numeral study requires decimal digits")
+    if len({t["label"] for t in trials})!=len(trials) or any(not 1<=len(t["label"].encode())<=60 for t in trials):
+        raise ValueError("Invalid study trial labels")
+    keys=[resolve({**samples[0],"features":t["features"]}) for t in trials]
+    if len({tuple((f["tag"],f["value"]) for f in key.get("features",[])) for key in keys})!=len(keys):
+        raise ValueError("Duplicate study trial settings")
+    return [{**s,"features":t["features"]} for s in samples for t in trials]
 
 class HarfBuzz:
     def __init__(self):
@@ -90,7 +139,9 @@ class HarfBuzz:
             hb.hb_buffer_set_direction(buffer,4)  # HB_DIRECTION_LTR
             hb.hb_buffer_set_script(buffer,hb.hb_script_from_string(key["script"].encode("ascii"),-1))
             hb.hb_buffer_set_language(buffer,hb.hb_language_from_string(key["language"].encode("ascii"),-1))
-            hb.hb_shape(font,buffer,None,0)
+            settings=key.get("features",[])
+            values=(Feature*len(settings))(*(Feature(int.from_bytes(item["tag"].encode("ascii"),"big"),item["value"],0,0xffffffff) for item in settings))
+            hb.hb_shape(font,buffer,values if settings else None,len(settings))
             if not hb.hb_buffer_allocation_successful(buffer): raise MemoryError("HarfBuzz buffer allocation failed")
             n=C.c_uint(); m=C.c_uint()
             infos=hb.hb_buffer_get_glyph_infos(buffer,C.byref(n))

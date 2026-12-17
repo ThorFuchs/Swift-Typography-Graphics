@@ -9,7 +9,8 @@ SCALAR = {"identity.font-card", "identity.alphabet", "identity.numerals",
 SHAPED = {"identity.font-card", "identity.pangram", "comparison.family-grid", "comparison.face-grid",
           "comparison.superfamily", "comparison.waterfall", "comparison.type-scale"}
 ATLAS = {"repertoire.unicode-block","repertoire.coverage-matrix","geometry.outline-points","geometry.proportions"}
-IMPLEMENTED = SCALAR | SHAPED | ATLAS
+ANALYTICAL = {"geometry.spacing","geometry.kerning-pairs","shaping.ligatures","shaping.numeral-styles","shaping.diacritics","shaping.feature-proof"}
+IMPLEMENTED = SCALAR | SHAPED | ATLAS | ANALYTICAL
 UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
 block={"enum":[b["id"] for b in UCD["blocks"]]}
 version={"const":UCD["version"]}
@@ -34,6 +35,8 @@ sample = {"oneOf":[
 ]}
 role = obj({"role":{"type":"string","minLength":1,"maxLength":60},"font":font,"size":size,"sample":sample,
             "lineHeight":{"type":"number","minimum":16,"maximum":1024}},("role","font","size","sample"))
+feature = obj({"tag":{"type":"string","pattern":"^[A-Za-z0-9]{4}$"},"value":{"type":"integer","minimum":0,"maximum":65535}},("tag","value"))
+trial = obj({"label":{"type":"string","minLength":1,"maxLength":60},"features":array(feature,0,12,True)},("label","features"))
 def variants(key):
     out=[]
     if key in SCALAR:
@@ -62,6 +65,16 @@ def variants(key):
     if key=="geometry.proportions":
         out.append((obj({"fonts":array(font,2,8,True),"glyph":scalar},("fonts","glyph")),
                     obj({"emSize":size,"normalization":{"enum":["equal-em","ink-height","cap-height","x-height"]}})))
+    if key in ANALYTICAL:
+        if key=="geometry.spacing":
+            d=obj({"font":font,"scalars":array(scalar,1,8,True)},("font","scalars"))
+        elif key=="shaping.numeral-styles":
+            d=obj({"font":font,"sample":sample},("font",))
+        elif key=="shaping.feature-proof":
+            d=obj({"font":font,"sample":sample,"trials":array(trial,2,6)},("font","sample","trials"))
+        else:
+            d=obj({"font":font,"samples":array(sample,1,6,True)},("font","samples"))
+        out.append((d,obj({"emSize":size})))
     if key in SHAPED:
         prop=obj({"emSize":size})
         if key in ("identity.font-card","identity.pangram"):
@@ -88,11 +101,11 @@ def output():
         key,data,props,phase=[v.strip() for v in line.strip("|").split("|")]
         profile="typography."+key
         entry={"id":profile,"family":key.split(".")[0],"phase":phase,
-               "status":"ty02-renderer-candidate" if key in ATLAS else "ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
+               "status":"ty03-renderer-candidate" if key in ANALYTICAL else "ty02-renderer-candidate" if key in ATLAS else "ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
                "targetData":data,"targetProperties":props}
         v=variants(key)
         if v:
-            entry["modes"]=(["scalar"] if key in SCALAR else [])+(["shaped"] if key in SHAPED else [])+(["cmap"] if key=="repertoire.coverage-matrix" else ["scalar"] if key in ATLAS else [])
+            entry["modes"]=(["scalar"] if key in SCALAR else [])+(["shaped"] if key in SHAPED else [])+(["cmap"] if key=="repertoire.coverage-matrix" else ["scalar"] if key in ATLAS or key=="geometry.spacing" else [])+(["shaped"] if key in ANALYTICAL and key!="geometry.spacing" else [])
             for d,pr in v:
                 requests.append(obj({"profile":{"const":profile},"data":d,"properties":pr},("profile","data","properties")))
             for i,name in enumerate(("data","properties")):
@@ -102,10 +115,10 @@ def output():
                 body=v[0][i] if len(v)==1 else {"anyOf":[x[i] for x in v]}
                 files[path]=schema(body,profile+" "+name)
         entries.append(entry)
-    assert len(entries)==25 and len(IMPLEMENTED)==15 and len(requests)==18
-    files["Catalog/profiles.json"]={"version":3,"engine":"typography","qualification":"source-candidate","profiles":entries}
+    assert len(entries)==25 and len(IMPLEMENTED)==21 and len(requests)==24
+    files["Catalog/profiles.json"]={"version":4,"engine":"typography","qualification":"source-candidate","profiles":entries}
     files["Catalog/sample-presets.json"]={"version":1,"samples":{k:{"text":v[0],"language":v[1],"script":v[2]} for k,v in PRESETS.items()}}
-    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY02 request")
+    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY03 request")
     return files
 
 if __name__=="__main__":
@@ -115,4 +128,4 @@ if __name__=="__main__":
         content=json.dumps(data,indent=2,ensure_ascii=False)+"\n"
         if a.check:assert target.read_text()==content,f"Out of date: {path}"
         else:target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content)
-    print("25 profiles; 15 renderer candidates; 18 request variants;", "contracts match" if a.check else "catalog generated")
+    print("25 profiles; 21 renderer candidates; 24 request variants;", "contracts match" if a.check else "catalog generated")

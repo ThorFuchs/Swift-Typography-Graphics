@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "engine": "typography",
   "qualification": "source-candidate",
   "profiles": [
@@ -212,49 +212,79 @@
       "id": "typography.geometry.spacing",
       "family": "geometry",
       "phase": "TY03",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; glyphs or short string",
-      "targetProperties": "advances, bearings, ink bounds, positions"
+      "targetProperties": "advances, bearings, ink bounds, positions",
+      "modes": [
+        "scalar"
+      ],
+      "dataSchema": "Schemas/geometry.spacing.data.schema.json",
+      "propertiesSchema": "Schemas/geometry.spacing.properties.schema.json"
     },
     {
       "id": "typography.geometry.kerning-pairs",
       "family": "geometry",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; list of pairs",
-      "targetProperties": "kern on/off, shaped advances and delta"
+      "targetProperties": "kern on/off, shaped advances and delta",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/geometry.kerning-pairs.data.schema.json",
+      "propertiesSchema": "Schemas/geometry.kerning-pairs.properties.schema.json"
     },
     {
       "id": "typography.shaping.ligatures",
       "family": "shaping",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; list of sample sequences",
-      "targetProperties": "supported feature toggles, resulting glyph runs"
+      "targetProperties": "supported feature toggles, resulting glyph runs",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/shaping.ligatures.data.schema.json",
+      "propertiesSchema": "Schemas/shaping.ligatures.properties.schema.json"
     },
     {
       "id": "typography.shaping.numeral-styles",
       "family": "shaping",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; numeric samples",
-      "targetProperties": "requested pnum/tnum/lnum/onum features and actual effect"
+      "targetProperties": "requested pnum/tnum/lnum/onum features and actual effect",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/shaping.numeral-styles.data.schema.json",
+      "propertiesSchema": "Schemas/shaping.numeral-styles.properties.schema.json"
     },
     {
       "id": "typography.shaping.diacritics",
       "family": "shaping",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; base/mark sequences",
-      "targetProperties": "normalization explicit, glyph positioning proof"
+      "targetProperties": "normalization explicit, glyph positioning proof",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/shaping.diacritics.data.schema.json",
+      "propertiesSchema": "Schemas/shaping.diacritics.properties.schema.json"
     },
     {
       "id": "typography.shaping.feature-proof",
       "family": "shaping",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty03-renderer-candidate",
       "targetData": "font; samples and feature settings",
-      "targetProperties": "compare requested tags/values, actual applied results"
+      "targetProperties": "compare requested tags/values, actual applied results",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/shaping.feature-proof.data.schema.json",
+      "propertiesSchema": "Schemas/shaping.feature-proof.properties.schema.json"
     },
     {
       "id": "typography.variation.axis-strip",

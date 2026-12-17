@@ -123,3 +123,15 @@ policy and named probes. Host qualification: Tools/qualify_ty02.py FIRST CUT SEC
 --out NEW_DIRECTORY; add --native after swift build. The TY02 CI artifact includes
 the new 13 SVGs and the 11 TY01 regression specimens. Linux admission awaits CI;
 Apple and WASI remain unqualified.
+
+### TY03 — analytical typography
+[TY03 Powerwave](Design/TY03-Powerwave.md) adds six profiles: spacing, kerning-pairs,
+ligatures, numeral-styles, diacritics and feature-proof. Source candidates: 21/25.
+The exact-font v4 snapshot contains requested full-run feature settings, face-level
+layout tag inventory and measured HarfBuzz output. Native SVG compares every trial
+against the first, distinguishes substitution/position/no-observed-difference, and
+carries machine-readable per-glyph cluster, advance and offset evidence.
+Host qualification: Tools/qualify_ty03.py SANS SERIF NUMERAL_FONT --out NEW_DIRECTORY;
+use DejaVu Sans, DejaVu Serif and Carlito. Add --native after swift build. The TY03
+CI includes both earlier native regression studies. Platform/runtime integration
+is deliberately a separate gate.

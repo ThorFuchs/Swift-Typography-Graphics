@@ -7,10 +7,12 @@ public struct TypographyRenderer: Sendable {
     public init(provider: any FontOutlineProvider) { self.provider = provider }
 
     public func render(_ request: SpecimenRequest) throws -> String {
-        guard request.profile.hasTY02Renderer else {
+        guard request.profile.hasTY03Renderer else {
             throw TypographyError.profileNotImplemented(request.profile)
         }
         let p = request.properties, d = request.data
+        if !request.profile.hasTY02Renderer { return try analyticalStudy(request) }
+        guard d.samples == nil, d.trials == nil else { throw TypographyError.invalidRequest("Unexpected TY03 fields.") }
         if !request.profile.hasTY01Renderer { return try atlasOrGeometry(request) }
         guard d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
               p.page == nil, p.rowsPerPage == nil, p.normalization == nil, p.showHandles == nil,
@@ -700,6 +702,228 @@ extension TypographyRenderer {
             body += SVG.label(x + 8, metricsY + 34, "Ink \(SVG.n((b.maxX-b.minX)*s)) × \(SVG.n((b.maxY-b.minY)*s)) px", size: 11, color: "#526473")
             body += SVG.label(x + 8, metricsY + 50, "Advance \(SVG.n(g.advance*s)) px", size: 11, color: "#526473")
             x += cw
+        }
+        return SVG.document(width, height, title: title, body: body)
+    }
+}
+
+extension TypographyRenderer {
+    private func analyticalStudy(_ request: SpecimenRequest) throws -> String {
+        let d = request.data, p = request.properties
+        guard let ref = d.font, d.fonts == nil, d.glyph == nil, d.sizes == nil, d.roles == nil,
+              d.superfamily == nil, d.block == nil, d.blocks == nil, d.unicodeVersion == nil, d.probe == nil,
+              p.columns == nil, p.showCodepoints == nil, p.page == nil, p.rowsPerPage == nil,
+              p.normalization == nil, p.showHandles == nil else {
+            throw TypographyError.invalidRequest("Unexpected analytical study fields.")
+        }
+        let em = p.emSize ?? (request.profile == .spacing ? 150 : 78)
+        guard em.isFinite, (16...512).contains(em) else {
+            throw TypographyError.invalidRequest("emSize 16...512 px.")
+        }
+        let font = try resolve(ref)
+        if request.profile == .spacing {
+            guard d.sample == nil, d.samples == nil, d.trials == nil, let scalars = d.scalars,
+                  (1...8).contains(scalars.count), Set(scalars).count == scalars.count else {
+                throw TypographyError.invalidRequest("spacing requires 1...8 distinct scalars.")
+            }
+            return try spacingStudy(font: font, scalars: scalars, em: em)
+        }
+        guard d.scalars == nil, let inventory = font.layoutFeatures else {
+            throw TypographyError.invalidSnapshot("Feature studies require complete face-level layout inventory.")
+        }
+        let samples: [TextSample], trials: [FeatureTrial]
+        switch request.profile {
+        case .kerningPairs, .ligatures, .diacritics:
+            guard d.sample == nil, d.trials == nil, let supplied = d.samples, (1...6).contains(supplied.count) else {
+                throw TypographyError.invalidRequest("Expected 1...6 explicit samples.")
+            }
+            samples = supplied; trials = OpenTypeStudy.trials(for: request.profile)
+        case .numeralStyles:
+            guard d.samples == nil, d.trials == nil else { throw TypographyError.invalidRequest("Expected one numeral sample.") }
+            samples = [d.sample ?? TextSample(kind: .text, value: "0123456789")]
+            trials = OpenTypeStudy.trials(for: request.profile)
+        case .featureProof:
+            guard d.samples == nil, let sample = d.sample, let supplied = d.trials,
+                  (2...6).contains(supplied.count) else { throw TypographyError.invalidRequest("Expected one sample and 2...6 trials.") }
+            samples = [sample]; trials = supplied
+        default: throw TypographyError.profileNotImplemented(request.profile)
+        }
+        guard Set(trials.map(\.label)).count == trials.count,
+              trials.allSatisfy({ (1...60).contains($0.label.utf8.count) }) else {
+            throw TypographyError.invalidRequest("Expected distinct bounded trial labels.")
+        }
+        var canonical: [[FeatureSetting]] = []
+        for trial in trials {
+            try FeatureSetting.validate(trial.features)
+            let sorted = trial.features.sorted { $0.tag < $1.tag }
+            guard !canonical.contains(sorted) else { throw TypographyError.invalidRequest("Duplicate trial settings.") }
+            canonical.append(sorted)
+        }
+        var groups: [[ShapedRun]] = []
+        var keys: [ShapingKey] = []
+        for sample in samples {
+            let key = try sample.resolved()
+            guard key.text.utf8.count <= 96, !keys.contains(where: { $0.matches(key) }) else {
+                throw TypographyError.invalidRequest("Invalid or duplicate analytical sample.")
+            }
+            keys.append(key)
+            if request.profile == .kerningPairs {
+                guard key.text.unicodeScalars.count == 2,
+                      key.text.unicodeScalars.allSatisfy({ scalar in
+                          switch scalar.properties.generalCategory {
+                          case .nonspacingMark, .spacingMark, .enclosingMark, .spaceSeparator, .lineSeparator, .paragraphSeparator,
+                               .control, .format, .surrogate, .privateUse, .unassigned: false
+                          default: true
+                          }
+                      }) else { throw TypographyError.invalidRequest("Expected two non-mark, non-space scalars.") }
+            }
+            if request.profile == .diacritics {
+                guard key.text.unicodeScalars.contains(where: {
+                    [.nonspacingMark, .spacingMark, .enclosingMark].contains($0.properties.generalCategory)
+                }) else { throw TypographyError.invalidRequest("Diacritic study requires literal combining mark.") }
+            }
+            if request.profile == .numeralStyles {
+                guard key.text.utf8.contains(where: { (48...57).contains($0) }) else {
+                    throw TypographyError.invalidRequest("Numeral study requires decimal digits.")
+                }
+            }
+            var group: [ShapedRun] = []
+            for trial in trials {
+                let key = try sample.resolved(features: trial.features)
+                guard let run = font.shapedRuns?.first(where: { $0.key.matches(key) }),
+                      run.glyphs.contains(where: { !$0.outline.isEmpty }) else {
+                    throw TypographyError.shapedRunUnavailable(font.identity.ref + " / " + trial.label)
+                }
+                group.append(run)
+            }
+            groups.append(group)
+        }
+        return try renderFeatureStudy(font: font, profile: request.profile, inventory: inventory, trials: trials, groups: groups, em: em)
+    }
+
+    private func spacingStudy(font: FontSnapshot, scalars: [String], em: Double) throws -> String {
+        let s = em / Double(font.unitsPerEm)
+        var glyphs: [SnapshotGlyph] = [], left = 0.0, right = em
+        var top = max(0, font.ascender * s), bottom = min(0, font.descender * s)
+        for scalar in scalars {
+            _ = try ScalarCode.parse(scalar)
+            guard let glyph = font.glyphs.first(where: { $0.scalar == scalar }) else {
+                throw TypographyError.glyphUnavailable(scalar)
+            }
+            glyphs.append(glyph)
+            right = max(right, glyph.advance * s)
+            if let b = glyph.bounds {
+                left = min(left, b.minX * s); right = max(right, b.maxX * s)
+                top = max(top, b.maxY * s); bottom = min(bottom, b.minY * s)
+            }
+        }
+        let cw = max(214, right - left + 40)
+        let width = max(680, 48 + cw * Double(glyphs.count)), height = max(320, top - bottom + 226)
+        try checkCanvas(width, height)
+        let title = "Spacing study / " + font.family
+        var body = SVG.boundedLabel(24, 34, title, size: 23, maxWidth: width - 48)
+        body += SVG.label(24, 58, "Independent glyph metrics • UPM \(font.unitsPerEm) • em \(SVG.n(em)) px • signed bearings in font units", size: 12, color: "#526473")
+        let baseline = 110 + top, advanceY = baseline - bottom + 24
+        for (i, glyph) in glyphs.enumerated() {
+            let x = 24 + Double(i) * cw, ox = x + 20 - left
+            body += "<g data-codepoint=\"\(glyph.scalar)\" data-advance=\"\(SVG.n(glyph.advance))\">"
+            body += SVG.label(x + 10, 87, glyph.scalar + " / glyph \(glyph.glyphID)", size: 13)
+            body += SVG.rect(x + 2, 98, cw - 4, top - bottom + 42, fill: "#f5f4ed", stroke: "#d8dfdf")
+            body += SVG.line(x + 8, baseline, x + cw - 8, baseline, color: "#6c9e9a", dashed: true)
+            body += SVG.line(ox, 101, ox, advanceY, color: "#6c9e9a")
+            body += SVG.line(ox + glyph.advance * s, 101, ox + glyph.advance * s, advanceY, color: "#6c9e9a")
+            body += SVG.line(ox, advanceY, ox + glyph.advance * s, advanceY, color: "#087b78")
+            if let b = glyph.bounds {
+                body += SVG.rect(ox + b.minX * s, baseline - b.maxY * s,
+                                 (b.maxX - b.minX) * s, (b.maxY - b.minY) * s, fill: "none", stroke: "#c27c3e")
+                body += SVG.path(glyph.outline, x: ox, y: baseline, scale: s)
+                body += SVG.label(x + 10, height - 61, "Ink width  \(SVG.n(b.maxX-b.minX))", size: 12)
+                body += SVG.label(x + 10, height - 43, "Left bearing  \(SVG.n(b.minX))", size: 12)
+                body += SVG.label(x + 10, height - 25, "Right bearing  \(SVG.n(glyph.advance-b.maxX))", size: 12)
+            } else {
+                body += SVG.label(x + 10, height - 43, "Mapped without ink bounds", size: 12, color: "#526473")
+            }
+            body += SVG.label(x + 10, height - 79, "Advance  \(SVG.n(glyph.advance))", size: 12, color: "#087b78")
+            body += "</g>"
+        }
+        return SVG.document(width, height, title: title, body: body)
+    }
+
+    private func renderFeatureStudy(font: FontSnapshot, profile: SpecimenProfile, inventory: LayoutFeatureInventory,
+                                    trials: [FeatureTrial], groups: [[ShapedRun]], em: Double) throws -> String {
+        let scale = em / Double(font.unitsPerEm)
+        let dimensions = groups.map { group in group.map {
+            ShapedRow(font: font, run: $0, em: em, label: "", lineHeight: nil).extent()
+        }}
+        let widest = dimensions.flatMap { $0 }.map { $0.right - $0.left }.max() ?? 0
+        let cw = max(360, widest + 38), width = 48 + Double(trials.count) * cw
+        let groupHeights = dimensions.map { group in
+            (group.map(\.top).max() ?? 0) - (group.map(\.bottom).min() ?? 0) + 230
+        }
+        let height = 114 + groupHeights.reduce(0,+)
+        try checkCanvas(width, height)
+        let commandCount = groups.flatMap { $0 }.flatMap(\.glyphs).reduce(0) { $0 + $1.outline.count }
+        guard commandCount <= 100_000 else { throw TypographyError.resourceLimit("Feature study outlines.") }
+        let name: String = switch profile {
+        case .kerningPairs: "Kerning comparison"
+        case .ligatures: "Ligature study"
+        case .numeralStyles: "Numeral styles"
+        case .diacritics: "Diacritic positioning"
+        default: "OpenType feature proof"
+        }
+        let title = name + " / " + font.family
+        var body = SVG.boundedLabel(24, 34, title, size: 23, maxWidth: width - 48)
+        body += SVG.label(24, 57, "Exact shaped outlines • em \(SVG.n(em)) px • advances in font units • first trial = reference", size: 12, color: "#526473")
+        body += SVG.label(24, 77, "S = GSUB · P = GPOS · K = kern table · – = not listed; no observed difference is not proof of unavailability.", size: 12, color: "#526473")
+        func advance(_ run: ShapedRun) -> Double { run.glyphs.reduce(0) { $0 + $1.xAdvance } }
+        func effect(_ reference: ShapedRun, _ run: ShapedRun) -> String {
+            if reference.glyphs.map(\.glyphID) != run.glyphs.map(\.glyphID) || reference.glyphs.map(\.cluster) != run.glyphs.map(\.cluster) { return "Glyph sequence changed" }
+            for (a,b) in zip(reference.glyphs,run.glyphs) {
+                if a.xAdvance != b.xAdvance || a.xOffset != b.xOffset || a.yOffset != b.yOffset { return "Position changed" }
+            }
+            return "No observed difference"
+        }
+        var y = 100.0
+        for (groupIndex, group) in groups.enumerated() {
+            let extents = dimensions[groupIndex], top = extents.map(\.top).max() ?? 0, bottom = extents.map(\.bottom).min() ?? 0
+            let gh = groupHeights[groupIndex], baseline = y + 142 + top
+            let key = group[0].key, codes = key.text.unicodeScalars.map { ScalarCode.canonical($0.value) }.joined(separator: " ")
+            body += "<g data-sample=\"\(SVG.escape(key.text))\" data-sample-index=\"\(groupIndex)\"><title>\(SVG.escape(codes))</title>"
+            body += SVG.boundedLabel(24, y + 19, "Sample: " + key.text + "  /  " + codes, size: 13, maxWidth: width - 48)
+            for (i, run) in group.enumerated() {
+                let x = 24 + Double(i) * cw, origin = x + 18 - extents[i].left
+                let t = trials[i], a = advance(run), delta = a - advance(group[0])
+                let summary = i == 0 ? "Reference" : effect(group[0],run)
+                let settings = run.key.features ?? []
+                let tags = settings.map { "\($0.tag)=\($0.value)" }.joined(separator: ",")
+                let ids = run.glyphs.map { String($0.glyphID) }.joined(separator: ",")
+                body += "<g data-trial=\"\(i)\" data-settings=\"\(SVG.escape(tags))\" data-advance=\"\(SVG.n(a))\" data-glyph-ids=\"\(ids)\" data-effect=\"\(summary)\">"
+                body += SVG.rect(x + 2, y + 30, cw - 4, gh - 42, fill: "#f5f4ed", stroke: "#d8dfdf")
+                body += SVG.boundedLabel(x + 12, y + 52, t.label, size: 15, maxWidth: cw - 24)
+                if settings.isEmpty { body += SVG.label(x + 12, y + 72, "Default feature settings", size: 11, color: "#526473") }
+                for (j, f) in settings.enumerated() {
+                    let fx = x + 12 + Double(j % 3) * ((cw - 24) / 3), fy = y + 72 + Double(j / 3) * 15
+                    let source = inventory.sources(f.tag)
+                    let short = source == "not listed" ? "–" : source.replacingOccurrences(of: "GSUB", with: "S").replacingOccurrences(of: "GPOS", with: "P").replacingOccurrences(of: "kern table", with: "K")
+                    body += "<g><title>\(SVG.escape(f.tag + "=" + String(f.value) + " / " + source))</title>"
+                    body += SVG.label(fx, fy, "\(f.tag)=\(f.value) \(short)", size: 10, color: "#526473") + "</g>"
+                }
+                body += SVG.line(x + 10, baseline, x + cw - 10, baseline, color: "#6c9e9a", dashed: true)
+                var cursor = 0.0
+                for glyph in run.glyphs {
+                    body += "<g data-glyph-id=\"\(glyph.glyphID)\" data-cluster=\"\(glyph.cluster)\" data-x-advance=\"\(SVG.n(glyph.xAdvance))\" data-x-offset=\"\(SVG.n(glyph.xOffset))\" data-y-offset=\"\(SVG.n(glyph.yOffset))\">"
+                    if !glyph.outline.isEmpty { body += SVG.path(glyph.outline, x: origin + (cursor + glyph.xOffset)*scale, y: baseline - glyph.yOffset*scale, scale: scale) }
+                    body += "</g>"
+                    cursor += glyph.xAdvance
+                }
+                let metricY = y + gh - 63
+                body += SVG.label(x + 12, metricY, summary, size: 13, color: i == 0 ? "#526473" : "#087b78")
+                body += SVG.label(x + 12, metricY + 18, "\(run.glyphs.count) glyphs · advance \(SVG.n(a))", size: 12)
+                body += SVG.label(x + 12, metricY + 35, "Delta \(SVG.n(delta)) font units", size: 12)
+                body += "</g>"
+            }
+            body += "</g>"
+            y += gh
         }
         return SVG.document(width, height, title: title, body: body)
     }

@@ -6,7 +6,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 from extract_outline_snapshot import extract
 from make_study import write
-from shape_runs import resolve
+from shape_runs import resolve, study_samples, TRIALS
 ROOT=Path(__file__).resolve().parents[1]
 UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
 BLOCKS={b["id"]:b for b in UCD["blocks"]}
@@ -29,7 +29,11 @@ def needed(request):
             if block not in job["blocks"]:job["blocks"].append(block)
         for sample in samples:
             if not any(resolve(sample)==resolve(s) for s in job["samples"]):job["samples"].append(sample)
-    if profile=="typography.comparison.type-scale":
+    if profile in TRIALS or profile=="typography.shaping.feature-proof":
+        add(d["font"],samples=study_samples(request))
+    elif profile=="typography.geometry.spacing":
+        add(d["font"],scalars=d["scalars"])
+    elif profile=="typography.comparison.type-scale":
         for role in d["roles"]:add(role["font"],samples=[role["sample"]])
     elif profile=="typography.repertoire.unicode-block":
         p=request["properties"];add(d["font"],scalars=page_scalars(d["block"],p.get("page",1),p.get("rowsPerPage",8)))

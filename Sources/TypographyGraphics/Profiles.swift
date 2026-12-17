@@ -53,6 +53,9 @@ public enum SpecimenProfile: String, Codable, Sendable, CaseIterable {
     public var hasTY02Renderer: Bool {
         hasTY01Renderer || [.unicodeBlock, .coverageMatrix, .outlinePoints, .proportions].contains(self)
     }
+    public var hasTY03Renderer: Bool {
+        hasTY02Renderer || [.spacing, .kerningPairs, .ligatures, .numeralStyles, .diacritics, .featureProof].contains(self)
+    }
 
 }
 
@@ -99,7 +102,7 @@ public struct TextSample: Codable, Sendable {
         self.kind = kind; self.value = value; self.language = language; self.script = script
     }
 
-    public func resolved() throws -> ShapingKey {
+    public func resolved(features: [FeatureSetting] = []) throws -> ShapingKey {
         let defaults: (String, String, String)
         switch kind {
         case .text: defaults = (value, "en", "Latn")
@@ -116,7 +119,9 @@ public struct TextSample: Codable, Sendable {
             default: throw TypographyError.invalidRequest("Unknown sample preset: \(value)")
             }
         }
-        let key = ShapingKey(text: defaults.0, language: language ?? defaults.1, script: script ?? defaults.2)
+        try FeatureSetting.validate(features)
+        let key = ShapingKey(text: defaults.0, language: language ?? defaults.1, script: script ?? defaults.2,
+                             features: features.sorted { $0.tag < $1.tag })
         try key.validate()
         return key
     }
@@ -126,14 +131,19 @@ public struct ShapingKey: Codable, Sendable {
     public let text: String
     public let language: String
     public let script: String
-    public init(text: String, language: String, script: String) {
+    public let features: [FeatureSetting]?
+    public init(text: String, language: String, script: String, features: [FeatureSetting] = []) {
         self.text = text; self.language = language; self.script = script
+        self.features = features.isEmpty ? nil : features
     }
     func matches(_ other: ShapingKey) -> Bool {
-        text.utf8.elementsEqual(other.text.utf8) && language == other.language && script == other.script
+        text.utf8.elementsEqual(other.text.utf8) && language == other.language && script == other.script && (features ?? []) == (other.features ?? [])
     }
     func validate() throws {
-        guard (1...512).contains(text.utf8.count),
+        let settings = features ?? []
+        try FeatureSetting.validate(settings)
+        guard settings == settings.sorted(by: { $0.tag < $1.tag }),
+              (1...512).contains(text.utf8.count),
               (1...32).contains(language.utf8.count),
               language.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }),
               ["Latn", "Grek"].contains(script),
@@ -174,13 +184,17 @@ public struct SpecimenData: Codable, Sendable {
     public let blocks: [String]?
     public let unicodeVersion: String?
     public let probe: String?
+    public let samples: [TextSample]?
+    public let trials: [FeatureTrial]?
     public init(font: FontReference? = nil, fonts: [FontReference]? = nil,
                 scalars: [String]? = nil, glyph: String? = nil, sample: TextSample? = nil,
                 sizes: [Double]? = nil, roles: [TypeRole]? = nil, superfamily: String? = nil,
-                block: String? = nil, blocks: [String]? = nil, unicodeVersion: String? = nil, probe: String? = nil) {
+                block: String? = nil, blocks: [String]? = nil, unicodeVersion: String? = nil, probe: String? = nil,
+                samples: [TextSample]? = nil, trials: [FeatureTrial]? = nil) {
         self.font = font; self.fonts = fonts; self.scalars = scalars; self.glyph = glyph
         self.sample = sample; self.sizes = sizes; self.roles = roles; self.superfamily = superfamily
         self.block = block; self.blocks = blocks; self.unicodeVersion = unicodeVersion; self.probe = probe
+        self.samples = samples; self.trials = trials
     }
 }
 
@@ -243,7 +257,7 @@ extension SpecimenRequest {
             return obj
         }
         let root = try object(value, allowed: ["profile", "data", "properties"])
-        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily", "block", "blocks", "unicodeVersion", "probe"])
+        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily", "block", "blocks", "unicodeVersion", "probe", "samples", "trials"])
         _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints", "page", "rowsPerPage", "normalization", "showHandles"])
         if let font = data["font"] { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }
         if let fonts = data["fonts"] as? [Any] {
@@ -251,6 +265,17 @@ extension SpecimenRequest {
         }
         if let sample = data["sample"] {
             _ = try object(sample, allowed: ["kind", "value", "language", "script"])
+        }
+        if let samples = data["samples"] as? [Any] {
+            for sample in samples { _ = try object(sample, allowed: ["kind", "value", "language", "script"]) }
+        }
+        if let trials = data["trials"] as? [Any] {
+            for trial in trials {
+                let t = try object(trial, allowed: ["label", "features"])
+                if let features = t["features"] as? [Any] {
+                    for setting in features { _ = try object(setting, allowed: ["tag", "value"]) }
+                }
+            }
         }
         if let roles = data["roles"] as? [Any] {
             for role in roles {

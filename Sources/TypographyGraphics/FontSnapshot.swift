@@ -71,25 +71,30 @@ public struct FontSnapshot: Codable, Sendable {
     public let shapedRuns: [ShapedRun]?
     public let unicodeVersion: String?
     public let blockCoverage: [BlockCoverage]?
+    public let layoutFeatures: LayoutFeatureInventory?
 
     public init(version: Int = 1, identity: FontReference, family: String, style: String,
                 unitsPerEm: Int, ascender: Double, descender: Double,
                 xHeight: Double? = nil, capHeight: Double? = nil,
                 inspectedScalars: [String], glyphs: [SnapshotGlyph], shapedRuns: [ShapedRun]? = nil,
-                unicodeVersion: String? = nil, blockCoverage: [BlockCoverage]? = nil) {
+                unicodeVersion: String? = nil, blockCoverage: [BlockCoverage]? = nil,
+                layoutFeatures: LayoutFeatureInventory? = nil) {
         self.version = version; self.identity = identity; self.family = family
         self.style = style; self.unitsPerEm = unitsPerEm
         self.ascender = ascender; self.descender = descender
         self.xHeight = xHeight; self.capHeight = capHeight
         self.inspectedScalars = inspectedScalars; self.glyphs = glyphs; self.shapedRuns = shapedRuns
-        self.unicodeVersion = unicodeVersion; self.blockCoverage = blockCoverage
+        self.unicodeVersion = unicodeVersion; self.blockCoverage = blockCoverage; self.layoutFeatures = layoutFeatures
     }
 
     public func validate() throws {
         try identity.validate()
-        guard (1...3).contains(version),
+        guard (1...4).contains(version),
               version >= 2 || shapedRuns == nil,
-              (version == 3 ? (unicodeVersion == UnicodeRepertoire.version && blockCoverage != nil) : (unicodeVersion == nil && blockCoverage == nil)), (16...16384).contains(unitsPerEm),
+              (version == 3 ? (unicodeVersion == UnicodeRepertoire.version && blockCoverage != nil) :
+                (version == 4 ? ((blockCoverage == nil && unicodeVersion == nil) || (blockCoverage != nil && unicodeVersion == UnicodeRepertoire.version)) :
+                (unicodeVersion == nil && blockCoverage == nil))),
+              (version == 4 ? layoutFeatures != nil : layoutFeatures == nil), (16...16384).contains(unitsPerEm),
               !family.isEmpty, family.utf8.count <= 256, style.utf8.count <= 256,
               FontPoint(ascender, descender).valid, ascender > descender,
               (xHeight.map { $0.isFinite && $0 > 0 && $0 <= 100_000 } ?? true),
@@ -146,10 +151,14 @@ public struct FontSnapshot: Codable, Sendable {
                 }
             }
         }
+        try layoutFeatures?.validate()
         let runs = shapedRuns ?? []
         guard runs.count <= 32 else { throw TypographyError.resourceLimit("Shaped runs") }
         for (i, run) in runs.enumerated() {
             try run.validate()
+            guard version == 4 || (run.key.features ?? []).isEmpty else {
+                throw TypographyError.invalidSnapshot("Explicit feature runs require snapshot v4.")
+            }
             guard !runs.prefix(i).contains(where: { $0.key.matches(run.key) }) else {
                 throw TypographyError.invalidSnapshot("Duplicate shaped run.")
             }

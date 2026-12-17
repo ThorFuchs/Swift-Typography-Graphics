@@ -247,3 +247,73 @@ extension TypographyGraphicsTests {
             data: .init(fonts: [identity, other], glyph: "U+0061"))))
     }
 }
+
+extension TypographyGraphicsTests {
+    func testTY03RegistryAndFeatureKey() throws {
+        XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY03Renderer).count, 21)
+        let sample = TextSample(kind: .text, value: "AV")
+        let sorted = try sample.resolved(features: [.init("kern",1),.init("liga",0)])
+        let reversed = try sample.resolved(features: [.init("liga",0),.init("kern",1)])
+        XCTAssertTrue(sorted.matches(reversed))
+        XCTAssertFalse(sorted.matches(try sample.resolved(features: [.init("kern",0),.init("liga",0)])))
+        XCTAssertFalse(sorted.matches(try sample.resolved()))
+        XCTAssertThrowsError(try sample.resolved(features: [.init("kern",0),.init("kern",1)]))
+        XCTAssertThrowsError(try sample.resolved(features: [.init("bad",1)]))
+        XCTAssertThrowsError(try sample.resolved(features: [.init("kern",-1)]))
+        XCTAssertThrowsError(try ShapingKey(text:"AV",language:"en",script:"Latn",features:[.init("liga",0),.init("kern",1)]).validate())
+    }
+
+    private func featureFont(_ ref: FontReference, unchanged: Bool = false, version: Int = 4) throws -> FontSnapshot {
+        let base = makeFont(ref), g = base.glyphs[0]
+        let sample = TextSample(kind: .text, value: "AV")
+        let runs = try [0,1].map { v in
+            ShapedRun(key: try sample.resolved(features: [.init("kern",v)]), backend: "synthetic feature witness",
+                      glyphs: [
+                        PositionedGlyph(glyphID: 1, cluster: 0, xAdvance: v == 0 || unchanged ? 600 : 500, bounds: g.bounds, outline: g.outline),
+                        PositionedGlyph(glyphID: 1, cluster: 1, xAdvance: 600, bounds: g.bounds, outline: g.outline)
+                      ])
+        }
+        return FontSnapshot(version: version, identity: ref, family: base.family, style: base.style,
+                            unitsPerEm: 1000, ascender: 800, descender: -200, inspectedScalars: base.inspectedScalars,
+                            glyphs: base.glyphs, shapedRuns: runs,
+                            layoutFeatures: version == 4 ? .init(gsub: [], gpos: ["kern"], legacyKern: false) : nil)
+    }
+
+    func testSpacingAndActualFeatureResult() throws {
+        let font = try featureFont(identity)
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let spacing = try engine.render(.init(profile: .spacing, data: .init(font: identity, scalars: ["U+0041","U+0020"])))
+        XCTAssertTrue(spacing.contains("data-advance=\"600.000\""))
+        XCTAssertTrue(spacing.contains("Mapped without ink bounds"))
+        XCTAssertTrue(spacing.contains("Left bearing  0.000"))
+        let sample = TextSample(kind: .text, value: "AV")
+        let req = SpecimenRequest(profile: .kerningPairs, data: .init(font: identity, samples: [sample]))
+        let svg = try engine.render(req)
+        XCTAssertEqual(svg, try engine.render(req))
+        XCTAssertTrue(svg.contains("data-advance=\"1200.000\""))
+        XCTAssertTrue(svg.contains("data-advance=\"1100.000\""))
+        XCTAssertTrue(svg.contains("Delta -100.000 font units"))
+        XCTAssertTrue(svg.contains("Position changed"))
+        XCTAssertTrue(svg.contains("kern=1"))
+        let unchanged = TypographyRenderer(provider: try SnapshotFontProvider([featureFont(identity, unchanged: true)]))
+        XCTAssertTrue(try unchanged.render(req).contains("No observed difference"))
+        let custom = SpecimenRequest(profile: .featureProof, data: .init(font: identity, sample: sample, trials: [
+            .init(label:"Disabled",features:[.init("kern",0)]),
+            .init(label:"Enabled",features:[.init("kern",1)])]))
+        XCTAssertTrue(try engine.render(custom).contains("OpenType feature proof"))
+    }
+
+    func testTY03FailsClosed() throws {
+        let font = try featureFont(identity)
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let sample = TextSample(kind: .text, value: "AV")
+        XCTAssertThrowsError(try featureFont(identity, version: 2).validate())
+        XCTAssertThrowsError(try engine.render(.init(profile: .kerningPairs, data: .init(font: identity, samples: [.init(kind: .text, value: "ABC")]))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .kerningPairs, data: .init(font: identity, samples: [.init(kind: .text, value: "WA")]))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .diacritics, data: .init(font: identity, samples: [sample]))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .featureProof, data: .init(font: identity, sample: sample, trials: [
+            .init(label:"a",features:[.init("kern",0)]),.init(label:"b",features:[.init("kern",0)])]))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .fontCard, data: .init(font: identity, samples: [sample]))))
+        XCTAssertThrowsError(try SpecimenRequest.decodeJSON(Data(#"{"profile":"typography.shaping.feature-proof","data":{"trials":[{"label":"A","features":[{"tag":"kern","value":1,"extra":false}]}]},"properties":{}}"#.utf8)))
+    }
+}

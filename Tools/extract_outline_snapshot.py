@@ -114,6 +114,13 @@ def extract(path, digest, ref, face, scalars, samples=(), blocks=()):
                 mapped=[f"U+{cp:04X}" for lo,hi in b["eligible"] for cp in range(lo,hi+1)
                         if cp in cmap and font.getGlyphID(cmap[cp])!=0]
                 data["blockCoverage"].append(dict(block=key,mapped=mapped))
+        if any(run["key"].get("features") for run in runs):
+            data["version"]=4
+            def tags(table):
+                if table not in font or font[table].table.FeatureList is None:return []
+                return sorted({record.FeatureTag for record in font[table].table.FeatureList.FeatureRecord
+                               if re.fullmatch(r"[A-Za-z0-9]{4}",record.FeatureTag)})
+            data["layoutFeatures"]={"gsub":tags("GSUB"),"gpos":tags("GPOS"),"legacyKern":"kern" in font}
         return data
 
 def main():
