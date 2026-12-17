@@ -73,6 +73,24 @@ def variation_snapshot(path, identity, request):
         base.update(version=5,variation=dict(axes=axes,instances=instances,runs=runs))
         return base
 
+def color_glyph(hb, blob, font, gs, text):
+    """Preserve exact Unicode text. Admit one COLR glyph plus only verified
+    zero-advance, zero-ink glyphs for explicit emoji variation selectors."""
+    shaped=hb.shape(blob,0,font["head"].unitsPerEm,dict(text=text,script="Zyyy",language="en"),allow_missing=True)
+    order=font.getGlyphOrder(); colors=font["COLR"].ColorLayers
+    visible=[]; inert=0
+    for g in shaped:
+        gid=g["glyphID"]
+        if not gid: return 0
+        name=order[gid]
+        if name in colors:
+            visible.append(g)
+        elif all(g[k]==0 for k in ("xAdvance","yAdvance","xOffset","yOffset")) and outline(gs,name)["bounds"] is None:
+            inert+=1
+        else:return 0
+    if len(visible)!=1 or inert>text.count("\\ufe0f") or visible[0]["xOffset"]!=0 or visible[0]["yOffset"]!=0:return 0
+    return visible[0]["glyphID"]
+
 def emoji_snapshot(path,identity,request,catalog_path):
     if identity["sha256"]!=OPENMOJI_FONT or identity["faceIndex"]!=0: raise ValueError("Expected pinned OpenMoji COLRv0 font")
     blob=verified(path,OPENMOJI_FONT,64_000_000)
@@ -88,10 +106,8 @@ def emoji_snapshot(path,identity,request,catalog_path):
         if font["COLR"].version!=0:raise ValueError("COLRv0 required")
         order=font.getGlyphOrder();gs=font.getGlyphSet();palette=font["CPAL"].palettes[0];upm=font["head"].unitsPerEm
         for item in selection[start:start+size]:
-            cps=[int(x,16) for x in item["hexcode"].split("-")]
-            text="".join(map(chr,cps))
-            shaped=hb.shape(blob,0,upm,dict(text=text,script="Zyyy",language="en"),allow_missing=True)
-            gid=shaped[0]["glyphID"] if len(shaped)==1 else 0
+            text=item["emoji"];cps=list(map(ord,text))
+            gid=color_glyph(hb,blob,font,gs,text)
             layers=[]
             if gid and order[gid] in font["COLR"].ColorLayers:
                 for layer in font["COLR"].ColorLayers[order[gid]]:

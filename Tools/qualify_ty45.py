@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from jsonschema import Draft202012Validator
-from advanced_snapshot import GROUPS, OPENMOJI_FONT, OPENMOJI_CATALOG, verified, outline
+from advanced_snapshot import GROUPS, OPENMOJI_FONT, OPENMOJI_CATALOG, verified, outline, color_glyph
 from make_study import write
 from prepare_request import prepare, ROOT
 from shape_runs import HarfBuzz
@@ -32,7 +32,7 @@ def qualify(roboto, emoji, catalog, out, native):
     for g in GROUPS:
         subset=[e for e in entries if e["group"]==g]
         for i,e in enumerate(subset):
-            if e["hexcode"] in witnesses: pages.setdefault((g,i//24+1),f"{g}-page-{i//24+1}")
+            if "-".join(f"{ord(cp):04X}" for cp in e["emoji"]) in witnesses: pages.setdefault((g,i//24+1),f"{g}-page-{i//24+1}")
     for (g,page),name in pages.items():
         requests.append((name,"repertoire.emoji-atlas",dict(font=er,emojiGroup=g,emojiVersion="17.0.0"),dict(page=page,pageSize=24,columns=6,emSize=80)))
     validator=Draft202012Validator(json.loads((ROOT/"Schemas/request.schema.json").read_text()))
@@ -69,9 +69,9 @@ def qualify(roboto, emoji, catalog, out, native):
             expected=subset[(e["page"]-1)*e["pageSize"]:e["page"]*e["pageSize"]]
             assert e["total"]==len(subset)
             for actual,record in zip(e["entries"],expected):
-                assert actual["sequence"]==[f"U+{int(cp,16):04X}" for cp in record["hexcode"].split("-")]
+                assert actual["sequence"]==[f"U+{ord(cp):04X}" for cp in record["emoji"]]
                 if actual["glyphID"] is not None:
-                    mapped[e["group"]]+=1;seen_sequences.add(record["hexcode"])
+                    mapped[e["group"]]+=1;seen_sequences.add("-".join(f"{ord(cp):04X}" for cp in record["emoji"]))
             assert wanted>0
         if native:
             svg=out/(name+".svg")
@@ -91,18 +91,19 @@ def qualify(roboto, emoji, catalog, out, native):
                 except ValueError:bad+=1
                 else:raise AssertionError("Invalid coordinates admitted")
     assert set(mapped)==set(GROUPS)
+    assert witnesses<=seen_sequences
     # Complete catalogue sequence admission, independent of atlas paging; not a pixel-golden claim.
     all_supported=Counter(); all_counts=Counter()
     hb=HarfBuzz()
     with TTFont(emoji) as f:
-        layers=f["COLR"].ColorLayers; order=f.getGlyphOrder()
+        gs=f.getGlyphSet()
         for e in entries:
             if e["group"] not in GROUPS:continue
             all_counts[e["group"]]+=1
-            text="".join(chr(int(x,16)) for x in e["hexcode"].split("-"))
-            g=hb.shape(blob,0,f["head"].unitsPerEm,dict(text=text,script="Zyyy",language="en"),allow_missing=True)
-            if len(g)==1 and g[0]["glyphID"] and order[g[0]["glyphID"]] in layers:all_supported[e["group"]]+=1
+            text=e["emoji"]
+            if color_glyph(hb,blob,f,gs,text):all_supported[e["group"]]+=1
     assert sum(all_counts.values())==3944
+    assert all_supported==all_counts
     write(out/"qualification.json",dict(profiles=25,ty04=variations,ty05=dict(groupCounts=all_counts,colorSequenceCounts=all_supported,
         renderedPageMapped=mapped,renderedWitnesses=sorted(seen_sequences & witnesses),pages=len(pages)),
         schemaOrSemanticRejections=bad,nativeSVGs=len(requests) if native else 0,sourceHashes=[ROBOTO,OPENMOJI_FONT,OPENMOJI_CATALOG]))
