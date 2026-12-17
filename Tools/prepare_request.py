@@ -7,6 +7,7 @@ from jsonschema import Draft202012Validator
 from extract_outline_snapshot import extract
 from make_study import write
 from shape_runs import resolve, study_samples, TRIALS
+from advanced_snapshot import variation_snapshot, emoji_snapshot
 ROOT=Path(__file__).resolve().parents[1]
 UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
 BLOCKS={b["id"]:b for b in UCD["blocks"]}
@@ -29,7 +30,9 @@ def needed(request):
             if block not in job["blocks"]:job["blocks"].append(block)
         for sample in samples:
             if not any(resolve(sample)==resolve(s) for s in job["samples"]):job["samples"].append(sample)
-    if profile in TRIALS or profile=="typography.shaping.feature-proof":
+    if profile.startswith("typography.variation.") or profile=="typography.repertoire.emoji-atlas":
+        add(d["font"])
+    elif profile in TRIALS or profile=="typography.shaping.feature-proof":
         add(d["font"],samples=study_samples(request))
     elif profile=="typography.geometry.spacing":
         add(d["font"],scalars=d["scalars"])
@@ -59,18 +62,25 @@ def prepare(request_path,manifest_path,out,native=False):
     Draft202012Validator(json.loads((ROOT/"Schemas/request.schema.json").read_text())).validate(request)
     manifest=json.loads(manifest_path.read_text())
     if not isinstance(manifest,list) or not 1<=len(manifest)<=32:raise ValueError("Expected 1...32 explicit font files")
-    sources={}
+    sources={}; catalogs={}
     for entry in manifest:
-        if set(entry)!={"identity","path"} or set(entry["identity"])!={"ref","sha256","faceIndex"}:raise ValueError("Invalid source manifest entry")
+        if set(entry) not in ({"identity","path"},{"identity","path","catalog"}) or set(entry["identity"])!={"ref","sha256","faceIndex"}:raise ValueError("Invalid source manifest entry")
         k=identity(entry["identity"])
         if k in sources:raise ValueError("Duplicate font identity")
         sources[k]=(manifest_path.parent/entry["path"]).resolve()
+        if "catalog" in entry:catalogs[k]=(manifest_path.parent/entry["catalog"]).resolve()
     jobs=needed(request)
     missing=set(jobs)-set(sources)
     if missing:raise ValueError("Missing exact font source identities: "+str(missing))
     snapshots=[]
     for k,j in jobs.items():
-        snapshots.append(extract(sources[k],k[1],k[0],k[2],j["scalars"],j["samples"],j["blocks"]))
+        if request["profile"].startswith("typography.variation."):
+            snapshots.append(variation_snapshot(sources[k],j["ref"],request))
+        elif request["profile"]=="typography.repertoire.emoji-atlas":
+            if k not in catalogs:raise ValueError("Expected exact OpenMoji catalogue path in font manifest")
+            snapshots.append(emoji_snapshot(sources[k],j["ref"],request,catalogs[k]))
+        else:
+            snapshots.append(extract(sources[k],k[1],k[0],k[2],j["scalars"],j["samples"],j["blocks"]))
     out.mkdir(parents=True,exist_ok=False)
     write(out/"request.json",request)
     paths=[]

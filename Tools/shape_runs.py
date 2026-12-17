@@ -89,6 +89,9 @@ def study_samples(request):
         raise ValueError("Duplicate study trial settings")
     return [{**s,"features":t["features"]} for s in samples for t in trials]
 
+class Variation(C.Structure):
+    _fields_ = [("tag", C.c_uint), ("value", C.c_float)]
+
 class HarfBuzz:
     def __init__(self):
         path = os.environ.get("TYPOGRAPHY_HARFBUZZ_LIBRARY") or ctypes.util.find_library("harfbuzz")
@@ -105,6 +108,7 @@ class HarfBuzz:
             "hb_font_create":(v,[v]),
             "hb_font_destroy":(None,[v]),
             "hb_font_set_scale":(None,[v,i,i]),
+            "hb_font_set_variations":(None,[v,C.POINTER(Variation),u]),
             "hb_ot_font_set_funcs":(None,[v]),
             "hb_buffer_create":(v,[]),
             "hb_buffer_destroy":(None,[v]),
@@ -123,7 +127,7 @@ class HarfBuzz:
             f=getattr(self.lib,name); f.restype=result; f.argtypes=args
         self.version = self.lib.hb_version_string().decode("ascii")
 
-    def shape(self, blob_bytes, index, upm, key):
+    def shape(self, blob_bytes, index, upm, key, variations=(), allow_missing=False):
         hb = self.lib
         # HB_MEMORY_MODE_DUPLICATE: HarfBuzz owns a copy of the exact verified bytes.
         blob = hb.hb_blob_create(blob_bytes,len(blob_bytes),0,None,None)
@@ -133,6 +137,9 @@ class HarfBuzz:
             if hb.hb_face_get_upem(face) != upm: raise ValueError("HarfBuzz UPM mismatch")
             font=hb.hb_font_create(face); hb.hb_ot_font_set_funcs(font)
             hb.hb_font_set_scale(font,upm,upm)
+            if variations:
+                coords=(Variation*len(variations))(*(Variation(int.from_bytes(c["tag"].encode("ascii"),"big"),c["value"]) for c in variations))
+                hb.hb_font_set_variations(font,coords,len(variations))
             buffer=hb.hb_buffer_create()
             encoded=key["text"].encode("utf-8")
             hb.hb_buffer_add_utf8(buffer,encoded,len(encoded),0,len(encoded))
@@ -150,7 +157,7 @@ class HarfBuzz:
             result=[]
             for j in range(n.value):
                 a,b=infos[j],positions[j]
-                if a.codepoint == 0: raise ValueError(f"Missing glyph at UTF-8 cluster {a.cluster}; fallback prohibited")
+                if a.codepoint == 0 and not allow_missing: raise ValueError(f"Missing glyph at UTF-8 cluster {a.cluster}; fallback prohibited")
                 if b.y_advance != 0: raise ValueError("Non-horizontal shape")
                 result.append({"glyphID":a.codepoint,"cluster":a.cluster,"xAdvance":b.x_advance,
                                "yAdvance":b.y_advance,"xOffset":b.x_offset,"yOffset":b.y_offset})

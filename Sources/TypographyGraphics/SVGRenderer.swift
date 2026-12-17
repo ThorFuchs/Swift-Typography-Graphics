@@ -7,10 +7,13 @@ public struct TypographyRenderer: Sendable {
     public init(provider: any FontOutlineProvider) { self.provider = provider }
 
     public func render(_ request: SpecimenRequest) throws -> String {
-        guard request.profile.hasTY03Renderer else {
+        guard request.profile.hasTY05Renderer else {
             throw TypographyError.profileNotImplemented(request.profile)
         }
         let p = request.properties, d = request.data
+        if !request.profile.hasTY03Renderer { return try advancedStudy(request) }
+        guard d.x == nil, d.y == nil, d.fixed == nil, d.instances == nil, d.emojiGroup == nil,
+              d.emojiVersion == nil, p.pageSize == nil else { throw TypographyError.invalidRequest("Unexpected TY04/TY05 fields.") }
         if !request.profile.hasTY02Renderer { return try analyticalStudy(request) }
         guard d.samples == nil, d.trials == nil else { throw TypographyError.invalidRequest("Unexpected TY03 fields.") }
         if !request.profile.hasTY01Renderer { return try atlasOrGeometry(request) }
@@ -256,7 +259,7 @@ private enum SVG {
         let dash = dashed ? " stroke-dasharray=\"5 4\"" : ""
         return "<line x1=\"\(n(x1))\" y1=\"\(n(y1))\" x2=\"\(n(x2))\" y2=\"\(n(y2))\" stroke=\"\(color)\"\(dash)/>"
     }
-    static func path(_ commands: [OutlineCommand], x: Double, y: Double, scale: Double) -> String {
+    static func path(_ commands: [OutlineCommand], x: Double, y: Double, scale: Double, fill: String = "#192e3d", opacity: Double = 1) -> String {
         let d = commands.map { command -> String in
             let prefix: String = switch command.kind {
             case .move: "M"
@@ -268,7 +271,7 @@ private enum SVG {
             return ([prefix] + command.points.flatMap { [n($0.x), n($0.y)] }).joined(separator: " ")
         }.joined(separator: " ")
         // Keep full scale precision; small per-em ratios must not be rounded to 3 digits.
-        return "<path d=\"\(d)\" transform=\"translate(\(n(x)) \(n(y))) scale(\(scale) \(-scale))\" fill=\"#192e3d\" fill-rule=\"nonzero\"/>"
+        return "<path d=\"\(d)\" transform=\"translate(\(n(x)) \(n(y))) scale(\(scale) \(-scale))\" fill=\"\(fill)\" fill-rule=\"nonzero\"\(opacity == 1 ? "" : " fill-opacity=\"\(SVG.n(opacity))\"")/>"
     }
 }
 
@@ -889,7 +892,7 @@ extension TypographyRenderer {
         }
         var y = 100.0
         for (groupIndex, group) in groups.enumerated() {
-            let extents = dimensions[groupIndex], top = extents.map(\.top).max() ?? 0, bottom = extents.map(\.bottom).min() ?? 0
+            let extents = dimensions[groupIndex], top = extents.map { $0.top }.max() ?? 0, bottom = extents.map { $0.bottom }.min() ?? 0
             let gh = groupHeights[groupIndex], baseline = y + headerHeight + top
             let key = group[0].key, codes = key.text.unicodeScalars.map { ScalarCode.canonical($0.value) }.joined(separator: " ")
             body += "<g data-sample=\"\(SVG.escape(key.text))\" data-sample-index=\"\(groupIndex)\"><title>\(SVG.escape(codes))</title>"
@@ -941,5 +944,135 @@ extension TypographyRenderer {
             y += gh
         }
         return SVG.document(width, height, title: title, body: body)
+    }
+}
+
+extension TypographyRenderer {
+    private func advancedStudy(_ request: SpecimenRequest) throws -> String {
+        let d = request.data, p = request.properties
+        guard let ref = d.font, d.fonts == nil, d.scalars == nil, d.glyph == nil, d.sizes == nil,
+              d.roles == nil, d.superfamily == nil, d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
+              d.probe == nil, d.samples == nil, d.trials == nil, p.rowsPerPage == nil,
+              p.normalization == nil, p.showHandles == nil else {
+            throw TypographyError.invalidRequest("Unexpected advanced study fields.")
+        }
+        let font = try resolve(ref)
+        let em = p.emSize ?? 64
+        guard em.isFinite, (16...512).contains(em) else { throw TypographyError.invalidRequest("Invalid em size.") }
+        if request.profile == .emojiAtlas {
+            guard d.sample == nil, d.x == nil, d.y == nil, d.fixed == nil, d.instances == nil,
+                  let group = d.emojiGroup, EmojiEvidence.groups.contains(group), d.emojiVersion == "17.0.0",
+                  let evidence = font.emoji, evidence.group == group, evidence.version == d.emojiVersion,
+                  evidence.page == (p.page ?? 1), evidence.pageSize == (p.pageSize ?? 24),
+                  (1...8).contains(p.columns ?? 6),
+                  font.identity.sha256 == "8376fee074649ece235faba0d157d851f3d93632f0540ad1165feba1aba9ba37" else {
+                throw TypographyError.invalidRequest("Exact OpenMoji 17 catalogue page and color font required.")
+            }
+            return try emojiPage(font, evidence, em, p.columns ?? 6, p.showCodepoints ?? true)
+        }
+        guard d.emojiGroup == nil, d.emojiVersion == nil, p.page == nil, p.pageSize == nil,
+              p.columns == nil, p.showCodepoints == nil, let sample = d.sample,
+              let inventory = font.variation else { throw TypographyError.invalidRequest("Variable face and sample required.") }
+        let key = try sample.resolved()
+        guard key.text.utf8.count <= 96 else { throw TypographyError.resourceLimit("Variable sample") }
+        var rows: [ShapedRow] = []
+        var columns = 1
+        var title = "Variable font — \(font.family)"
+        func add(_ coords: [AxisCoordinate], _ prefix: String = "") throws {
+            guard let run = inventory.runs.first(where: { $0.coordinates == coords && $0.run.key.matches(key) }) else {
+                throw TypographyError.shapedRunUnavailable("Exact variable coordinates")
+            }
+            let values = coords.map { "\($0.tag) \(SVG.n($0.value))" }.joined(separator: " · ")
+            rows.append(.init(font: font, run: run.run, em: em, label: prefix + values, lineHeight: nil))
+        }
+        let fixed = d.fixed ?? []
+        func checkSample(_ a: AxisSampling, max: Int) throws {
+            guard (2...max).contains(a.values.count), Set(a.values).count == a.values.count,
+                  !fixed.contains(where: { $0.tag == a.tag }) else { throw TypographyError.invalidRequest("Invalid axis samples.") }
+        }
+        switch request.profile {
+        case .axisStrip:
+            guard let x = d.x, d.y == nil, d.instances == nil else { throw TypographyError.invalidRequest("One axis required.") }
+            try checkSample(x,max: 8)
+            title += " / \(x.tag) strip"
+            for value in x.values { try add(inventory.coordinates(fixed + [.init(tag: x.tag,value: value)])) }
+        case .axisMatrix:
+            guard let x = d.x, let y = d.y, x.tag != y.tag, d.instances == nil else {
+                throw TypographyError.invalidRequest("Two distinct axes required.")
+            }
+            try checkSample(x,max: 5); try checkSample(y,max: 5)
+            columns = x.values.count
+            title += " / x: \(x.tag) · y: \(y.tag)"
+            for yy in y.values { for xx in x.values {
+                try add(inventory.coordinates(fixed + [.init(tag:x.tag,value:xx),.init(tag:y.tag,value:yy)]))
+            }}
+        case .namedInstances:
+            guard d.x == nil, d.y == nil, d.fixed == nil else { throw TypographyError.invalidRequest("Named instances use exact fvar coordinates.") }
+            let indices = d.instances ?? inventory.instances.map(\.index)
+            guard (1...32).contains(indices.count), Set(indices).count == indices.count,
+                  indices.allSatisfy({ inventory.instances.indices.contains($0) }) else {
+                throw TypographyError.invalidRequest("Invalid named-instance selection.")
+            }
+            title += " / named instances"
+            for index in indices {
+                let instance = inventory.instances[index]
+                try add(instance.coordinates,instance.name + " — ")
+            }
+        default: throw TypographyError.profileNotImplemented(request.profile)
+        }
+        if columns == 1 { return try renderRows(rows,title:title) }
+        let extents = rows.map { $0.extent() }
+        let left = extents.map { $0.left }.min() ?? 0, right = extents.map { $0.right }.max() ?? 0
+        let up = extents.map { $0.top }.max() ?? 0, down = extents.map { $0.bottom }.min() ?? 0
+        let cw = max(220,right-left+36), ch = up-down+64
+        let width = Double(columns)*cw+48, height = Double(rows.count/columns)*ch+86
+        try checkCanvas(width,height)
+        var body = SVG.boundedLabel(24,34,title,size:22,maxWidth:width-48)
+        body += SVG.label(24,56,"Equal em · actual variable font contours",size:12)
+        for (i,row) in rows.enumerated() {
+            let x = 24+Double(i%columns)*cw, y = 72+Double(i/columns)*ch
+            let baseline = y+36+up, scale = em/Double(font.unitsPerEm)
+            body += SVG.rect(x,y,cw,ch,fill:"#f8faf9",stroke:"#d8dfdf")
+            body += SVG.boundedLabel(x+12,y+20,row.label,size:12,maxWidth:cw-24)
+            body += SVG.line(x+10,baseline,x+cw-10,baseline,color:"#c5d2d1")
+            var cursor = 0.0
+            for glyph in row.run.glyphs {
+                if !glyph.outline.isEmpty {
+                    body += SVG.path(glyph.outline,x:x+18-left+(cursor+glyph.xOffset)*scale,y:baseline-glyph.yOffset*scale,scale:scale)
+                }
+                cursor += glyph.xAdvance
+            }
+        }
+        return SVG.document(width,height,title:title,body:body)
+    }
+
+    private func emojiPage(_ font: FontSnapshot, _ page: EmojiEvidence, _ em: Double, _ columns: Int, _ codes: Bool) throws -> String {
+        let cw = max(180,em+36), ch = em+88
+        let width = Double(columns)*cw+40, height = Double((page.entries.count+columns-1)/columns)*ch+116
+        try checkCanvas(width,height)
+        let title = "OpenMoji Color / \(page.group)"
+        var body = SVG.boundedLabel(20,32,title,size:22,maxWidth:width-40)
+        body += SVG.label(20,54,"17.0.0 · page \(page.page) / \((page.total+page.pageSize-1)/page.pageSize) · \(page.total) sequences",size:12)
+        for (i,entry) in page.entries.enumerated() {
+            let x = 20+Double(i%columns)*cw, y = 68+Double(i/columns)*ch
+            body += SVG.rect(x,y,cw,ch,fill:"#ffffff",stroke:"#d8dfdf")
+            if entry.layers.isEmpty {
+                body += SVG.label(x+12,y+em/2+12,"Unsupported sequence",size:12)
+            } else {
+                let minX = entry.layers.map { $0.bounds.minX }.min()!, maxX = entry.layers.map { $0.bounds.maxX }.max()!
+                let minY = entry.layers.map { $0.bounds.minY }.min()!, maxY = entry.layers.map { $0.bounds.maxY }.max()!
+                let scale = min(em / Double(font.unitsPerEm), em / max(1,max(maxX-minX,maxY-minY)))
+                let ox = x+cw/2-(minX+maxX)*scale/2, oy = y+12+em/2+(minY+maxY)*scale/2
+                for layer in entry.layers {
+                    let color = "#" + layer.rgba.prefix(3).map { String(format:"%02x",$0) }.joined()
+                    body += SVG.path(layer.outline,x:ox,y:oy,scale:scale,fill:color,opacity:Double(layer.rgba[3])/255)
+                }
+            }
+            body += SVG.boundedLabel(x+10,y+em+32,entry.label,size:12,maxWidth:cw-20)
+            if codes { body += SVG.boundedLabel(x+10,y+em+49,entry.sequence.joined(separator:" "),size:10,maxWidth:cw-20) }
+            body += SVG.label(x+10,y+em+66,entry.glyphID == nil ? "No COLRv0 glyph" : "COLRv0 / CPAL 0",size:10,color:"#526473")
+        }
+        body += SVG.boundedLabel(20,height-18,"OpenMoji by HfG Schwäbisch Gmünd and contributors · CC BY-SA 4.0 · openmoji.org",size:11,maxWidth:width-40)
+        return SVG.document(width,height,title:title,body:body)
     }
 }

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.repertoire.emoji-atlas data",
+  "type": "object",
+  "properties": {
+    "font": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "faceIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "ref",
+        "sha256",
+        "faceIndex"
+      ],
+      "additionalProperties": false
+    },
+    "emojiGroup": {
+      "enum": [
+        "smileys-emotion",
+        "people-body",
+        "animals-nature",
+        "food-drink",
+        "travel-places",
+        "activities",
+        "objects",
+        "symbols",
+        "flags"
+      ]
+    },
+    "emojiVersion": {
+      "const": "17.0.0"
+    }
+  },
+  "required": [
+    "font",
+    "emojiGroup",
+    "emojiVersion"
+  ],
+  "additionalProperties": false
+}

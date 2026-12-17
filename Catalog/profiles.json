@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 6,
   "engine": "typography",
   "qualification": "source-candidate",
   "profiles": [
@@ -86,9 +86,14 @@
       "id": "typography.repertoire.emoji-atlas",
       "family": "repertoire",
       "phase": "TY05",
-      "status": "planned",
+      "status": "ty05-renderer-candidate",
       "targetData": "emoji font; pinned sequence set/group",
-      "targetProperties": "grouping, page size, sequence labels and support status"
+      "targetProperties": "grouping, page size, sequence labels and support status",
+      "modes": [
+        "colrv0-sequence"
+      ],
+      "dataSchema": "Schemas/repertoire.emoji-atlas.data.schema.json",
+      "propertiesSchema": "Schemas/repertoire.emoji-atlas.properties.schema.json"
     },
     {
       "id": "typography.repertoire.coverage-matrix",
@@ -290,25 +295,40 @@
       "id": "typography.variation.axis-strip",
       "family": "variation",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty04-renderer-candidate",
       "targetData": "variable face; axis and sampled values; sample",
-      "targetProperties": "sample order, labels, shared normalization"
+      "targetProperties": "sample order, labels, shared normalization",
+      "modes": [
+        "variable-shaped"
+      ],
+      "dataSchema": "Schemas/variation.axis-strip.data.schema.json",
+      "propertiesSchema": "Schemas/variation.axis-strip.properties.schema.json"
     },
     {
       "id": "typography.variation.axis-matrix",
       "family": "variation",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty04-renderer-candidate",
       "targetData": "variable face; two distinct axes and sampled values; sample",
-      "targetProperties": "x/y axis assignment, cells, fixed other coordinates"
+      "targetProperties": "x/y axis assignment, cells, fixed other coordinates",
+      "modes": [
+        "variable-shaped"
+      ],
+      "dataSchema": "Schemas/variation.axis-matrix.data.schema.json",
+      "propertiesSchema": "Schemas/variation.axis-matrix.properties.schema.json"
     },
     {
       "id": "typography.variation.named-instances",
       "family": "variation",
       "phase": "TY04",
-      "status": "planned",
+      "status": "ty04-renderer-candidate",
       "targetData": "variable face; sample; instance set optional",
-      "targetProperties": "metadata, order and grouping; no invented instances"
+      "targetProperties": "metadata, order and grouping; no invented instances",
+      "modes": [
+        "variable-shaped"
+      ],
+      "dataSchema": "Schemas/variation.named-instances.data.schema.json",
+      "propertiesSchema": "Schemas/variation.named-instances.properties.schema.json"
     }
   ]
 }

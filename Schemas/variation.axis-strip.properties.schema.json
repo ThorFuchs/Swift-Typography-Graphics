@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.variation.axis-strip properties",
+  "type": "object",
+  "properties": {
+    "emSize": {
+      "type": "number",
+      "minimum": 16,
+      "maximum": 512
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

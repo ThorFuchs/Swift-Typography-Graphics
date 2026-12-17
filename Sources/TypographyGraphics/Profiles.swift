@@ -56,6 +56,8 @@ public enum SpecimenProfile: String, Codable, Sendable, CaseIterable {
     public var hasTY03Renderer: Bool {
         hasTY02Renderer || [.spacing, .kerningPairs, .ligatures, .numeralStyles, .diacritics, .featureProof].contains(self)
     }
+    public var hasTY04Renderer: Bool { hasTY03Renderer || [.axisStrip, .axisMatrix, .namedInstances].contains(self) }
+    public var hasTY05Renderer: Bool { hasTY04Renderer || self == .emojiAtlas }
 
 }
 
@@ -186,15 +188,25 @@ public struct SpecimenData: Codable, Sendable {
     public let probe: String?
     public let samples: [TextSample]?
     public let trials: [FeatureTrial]?
+    public let x: AxisSampling?
+    public let y: AxisSampling?
+    public let fixed: [AxisCoordinate]?
+    public let instances: [Int]?
+    public let emojiGroup: String?
+    public let emojiVersion: String?
     public init(font: FontReference? = nil, fonts: [FontReference]? = nil,
                 scalars: [String]? = nil, glyph: String? = nil, sample: TextSample? = nil,
                 sizes: [Double]? = nil, roles: [TypeRole]? = nil, superfamily: String? = nil,
                 block: String? = nil, blocks: [String]? = nil, unicodeVersion: String? = nil, probe: String? = nil,
-                samples: [TextSample]? = nil, trials: [FeatureTrial]? = nil) {
+                samples: [TextSample]? = nil, trials: [FeatureTrial]? = nil,
+                x: AxisSampling? = nil, y: AxisSampling? = nil, fixed: [AxisCoordinate]? = nil,
+                instances: [Int]? = nil, emojiGroup: String? = nil, emojiVersion: String? = nil) {
         self.font = font; self.fonts = fonts; self.scalars = scalars; self.glyph = glyph
         self.sample = sample; self.sizes = sizes; self.roles = roles; self.superfamily = superfamily
         self.block = block; self.blocks = blocks; self.unicodeVersion = unicodeVersion; self.probe = probe
         self.samples = samples; self.trials = trials
+        self.x = x; self.y = y; self.fixed = fixed; self.instances = instances
+        self.emojiGroup = emojiGroup; self.emojiVersion = emojiVersion
     }
 }
 
@@ -206,11 +218,12 @@ public struct SpecimenProperties: Codable, Sendable {
     public let rowsPerPage: Int?
     public let normalization: ProportionNormalization?
     public let showHandles: Bool?
+    public let pageSize: Int?
     public init(columns: Int? = nil, emSize: Double? = nil, showCodepoints: Bool? = nil,
                 page: Int? = nil, rowsPerPage: Int? = nil, normalization: ProportionNormalization? = nil,
-                showHandles: Bool? = nil) {
+                showHandles: Bool? = nil, pageSize: Int? = nil) {
         self.columns = columns; self.emSize = emSize; self.showCodepoints = showCodepoints
-        self.page = page; self.rowsPerPage = rowsPerPage; self.normalization = normalization; self.showHandles = showHandles
+        self.page = page; self.rowsPerPage = rowsPerPage; self.normalization = normalization; self.showHandles = showHandles; self.pageSize = pageSize
     }
 }
 
@@ -257,8 +270,14 @@ extension SpecimenRequest {
             return obj
         }
         let root = try object(value, allowed: ["profile", "data", "properties"])
-        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily", "block", "blocks", "unicodeVersion", "probe", "samples", "trials"])
-        _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints", "page", "rowsPerPage", "normalization", "showHandles"])
+        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily", "block", "blocks", "unicodeVersion", "probe", "samples", "trials", "x", "y", "fixed", "instances", "emojiGroup", "emojiVersion"])
+        _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints", "page", "rowsPerPage", "normalization", "showHandles", "pageSize"])
+        for key in ["x", "y"] {
+            if let axis = data[key] { _ = try object(axis, allowed: ["tag", "values"]) }
+        }
+        if let fixed = data["fixed"] as? [Any] {
+            for c in fixed { _ = try object(c, allowed: ["tag", "value"]) }
+        }
         if let font = data["font"] { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }
         if let fonts = data["fonts"] as? [Any] {
             for font in fonts { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }

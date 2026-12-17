@@ -10,7 +10,10 @@ SHAPED = {"identity.font-card", "identity.pangram", "comparison.family-grid", "c
           "comparison.superfamily", "comparison.waterfall", "comparison.type-scale"}
 ATLAS = {"repertoire.unicode-block","repertoire.coverage-matrix","geometry.outline-points","geometry.proportions"}
 ANALYTICAL = {"geometry.spacing","geometry.kerning-pairs","shaping.ligatures","shaping.numeral-styles","shaping.diacritics","shaping.feature-proof"}
-IMPLEMENTED = SCALAR | SHAPED | ATLAS | ANALYTICAL
+VARIABLE={"variation.axis-strip","variation.axis-matrix","variation.named-instances"}
+COLOR={"repertoire.emoji-atlas"}
+IMPLEMENTED = SCALAR | SHAPED | ATLAS | ANALYTICAL | VARIABLE | COLOR
+from advanced_snapshot import GROUPS
 UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
 block={"enum":[b["id"] for b in UCD["blocks"]]}
 version={"const":UCD["version"]}
@@ -75,6 +78,23 @@ def variants(key):
         else:
             d=obj({"font":font,"samples":array(sample,1,6,True)},("font","samples"))
         out.append((d,obj({"emSize":size})))
+    if key in VARIABLE:
+        tag={"type":"string","pattern":"^[ -~]{4}$"}
+        coord=obj({"tag":tag,"value":{"type":"number"}},("tag","value"))
+        def axis(n):return obj({"tag":tag,"values":array({"type":"number"},2,n,True)},("tag","values"))
+        props={"font":font,"sample":sample}
+        required=["font","sample"]
+        if key=="variation.axis-strip":
+            props.update(x=axis(8),fixed=array(coord,0,16,True));required.append("x")
+        elif key=="variation.axis-matrix":
+            props.update(x=axis(5),y=axis(5),fixed=array(coord,0,16,True));required+=["x","y"]
+        else:props["instances"]=array({"type":"integer","minimum":0,"maximum":255},1,32,True)
+        out.append((obj(props,required),obj({"emSize":size})))
+    if key in COLOR:
+        out.append((obj({"font":font,"emojiGroup":{"enum":GROUPS},"emojiVersion":{"const":"17.0.0"}},
+                        ("font","emojiGroup","emojiVersion")),obj({"emSize":size,"page":{"type":"integer","minimum":1,"maximum":5000},
+                        "pageSize":{"type":"integer","minimum":1,"maximum":32},"columns":{"type":"integer","minimum":1,"maximum":8},
+                        "showCodepoints":{"type":"boolean"}})))
     if key in SHAPED:
         prop=obj({"emSize":size})
         if key in ("identity.font-card","identity.pangram"):
@@ -101,11 +121,13 @@ def output():
         key,data,props,phase=[v.strip() for v in line.strip("|").split("|")]
         profile="typography."+key
         entry={"id":profile,"family":key.split(".")[0],"phase":phase,
-               "status":"ty03-renderer-candidate" if key in ANALYTICAL else "ty02-renderer-candidate" if key in ATLAS else "ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
+               "status":"ty05-renderer-candidate" if key in COLOR else "ty04-renderer-candidate" if key in VARIABLE else "ty03-renderer-candidate" if key in ANALYTICAL else "ty02-renderer-candidate" if key in ATLAS else "ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
                "targetData":data,"targetProperties":props}
         v=variants(key)
         if v:
             entry["modes"]=(["scalar"] if key in SCALAR else [])+(["shaped"] if key in SHAPED else [])+(["cmap"] if key=="repertoire.coverage-matrix" else ["scalar"] if key in ATLAS or key=="geometry.spacing" else [])+(["shaped"] if key in ANALYTICAL and key!="geometry.spacing" else [])
+            if key in VARIABLE: entry["modes"]=["variable-shaped"]
+            if key in COLOR: entry["modes"]=["colrv0-sequence"]
             for d,pr in v:
                 requests.append(obj({"profile":{"const":profile},"data":d,"properties":pr},("profile","data","properties")))
             for i,name in enumerate(("data","properties")):
@@ -115,10 +137,10 @@ def output():
                 body=v[0][i] if len(v)==1 else {"anyOf":[x[i] for x in v]}
                 files[path]=schema(body,profile+" "+name)
         entries.append(entry)
-    assert len(entries)==25 and len(IMPLEMENTED)==21 and len(requests)==24
-    files["Catalog/profiles.json"]={"version":4,"engine":"typography","qualification":"source-candidate","profiles":entries}
+    assert len(entries)==25 and len(IMPLEMENTED)==25 and len(requests)==28
+    files["Catalog/profiles.json"]={"version":6,"engine":"typography","qualification":"source-candidate","profiles":entries}
     files["Catalog/sample-presets.json"]={"version":1,"samples":{k:{"text":v[0],"language":v[1],"script":v[2]} for k,v in PRESETS.items()}}
-    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY03 request")
+    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY05 request")
     return files
 
 if __name__=="__main__":
@@ -128,4 +150,4 @@ if __name__=="__main__":
         content=json.dumps(data,indent=2,ensure_ascii=False)+"\n"
         if a.check:assert target.read_text()==content,f"Out of date: {path}"
         else:target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content)
-    print("25 profiles; 21 renderer candidates; 24 request variants;", "contracts match" if a.check else "catalog generated")
+    print("25 profiles; 25 renderer candidates; 28 request variants;", "contracts match" if a.check else "catalog generated")

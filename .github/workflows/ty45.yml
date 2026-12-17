@@ -1,0 +1,58 @@
+name: TY04-TY05 qualification
+on:
+  push:
+    branches: [main, "work/ty45-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4.3-noble
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and locked proof resources
+        run: |
+          swift --version
+          swift --version | grep -E 'Swift version 6\.4'
+          apt-get update
+          apt-get install -y --no-install-recommends curl ca-certificates python3 python3-venv libharfbuzz0b fonts-dejavu-core fonts-crosextra-carlito
+          python3 -m venv /tmp/ty45-venv
+          /tmp/ty45-venv/bin/pip install -r Tools/requirements.txt
+          mkdir -p /tmp/ty45-fonts
+          cd /tmp/ty45-fonts
+          curl -fsSL 'https://raw.githubusercontent.com/google/fonts/6183fc0d26361f6ddfd6f6b7a736e1467c6d8a43/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf' -o roboto.ttf
+          curl -fsSL 'https://raw.githubusercontent.com/hfg-gmuend/openmoji/f9fc506a3f913be9897ab0181d611d4c910a4104/font/OpenMoji-color-glyf_colr_0/OpenMoji-color-glyf_colr_0.ttf' -o openmoji.ttf
+          curl -fsSL 'https://raw.githubusercontent.com/hfg-gmuend/openmoji/f9fc506a3f913be9897ab0181d611d4c910a4104/data/openmoji.json' -o openmoji.json
+          printf '%s\n' 'd7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134  roboto.ttf' '8376fee074649ece235faba0d157d851f3d93632f0540ad1165feba1aba9ba37  openmoji.ttf' 'ab181dd523021dfbe2b98a13d96ab384b7b3014d17815261bc267fb39d9a211b  openmoji.json' | sha256sum -c
+          curl -fsSL 'https://raw.githubusercontent.com/google/fonts/6183fc0d26361f6ddfd6f6b7a736e1467c6d8a43/ofl/roboto/OFL.txt' -o roboto-license.txt
+      - name: Swift tests
+        run: swift test
+      - name: Native TY04-TY05 and full regression
+        run: |
+          swift build
+          a=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          b=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          c=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
+          d=$(find /usr/share/fonts -iname Carlito-Regular.ttf -print -quit)
+          test -f "$d"
+          /tmp/ty45-venv/bin/python Tools/qualify_ty45.py /tmp/ty45-fonts/roboto.ttf /tmp/ty45-fonts/openmoji.ttf /tmp/ty45-fonts/openmoji.json --out /tmp/ty45-study --native
+          /tmp/ty45-venv/bin/python Tools/qualify_ty03.py "$a" "$c" "$d" --out /tmp/ty03-regression --native
+          /tmp/ty45-venv/bin/python Tools/qualify_ty02.py "$a" "$b" "$c" --out /tmp/ty02-regression --native
+          /tmp/ty45-venv/bin/python Tools/qualify_ty01.py "$a" "$b" "$c" --out /tmp/ty01-regression --native
+          mkdir -p /tmp/ty45-evidence/ty45 /tmp/ty45-evidence/ty03 /tmp/ty45-evidence/ty02 /tmp/ty45-evidence/ty01
+          for item in ty45 ty03 ty02 ty01; do
+            src=/tmp/$item-regression
+            if [ "$item" = ty45 ]; then src=/tmp/ty45-study; fi
+            cp "$src"/*.svg "$src"/qualification.json "/tmp/ty45-evidence/$item/"
+          done
+          cp /tmp/ty45-fonts/roboto-license.txt /tmp/ty45-evidence/
+          cp Design/TY45.md /tmp/ty45-evidence/
+          cp /usr/share/doc/fonts-dejavu-core/copyright /tmp/ty45-evidence/dejavu-notices.txt
+          cp /usr/share/doc/fonts-crosextra-carlito/copyright /tmp/ty45-evidence/carlito-notices.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ty45-native-svg-study
+          path: /tmp/ty45-evidence
+          if-no-files-found: error

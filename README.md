@@ -4,7 +4,7 @@ Static declarative typography specimens for the Swift Graphics ecosystem:
 type cards, character atlases, font comparisons and glyph anatomy. The font
 itself is the subject of the visualization.
 
-**TY01 Powerwave — source candidate, not a released package.** All nine
+**TY01 Powerwave (historical baseline) — source candidate, not a released package.** All nine
 Identity and Comparison profiles plus the two early R0 Repertoire/Geometry
 profiles are implemented at the bounded monochrome proof scope.
 
@@ -22,8 +22,8 @@ profiles are implemented at the bounded monochrome proof scope.
 | `repertoire.glyph-grid` | Unicode scalar grid and missing states |
 | `geometry.glyph-anatomy` | Actual ink bounds, baseline and glyph metrics |
 
-14 further profiles remain planned, and fail closed at the renderer. The
-existing six R0 scalar modes remain supported.
+At TY01, 14 further profiles remained planned. TY02–TY05 below extend the full catalogue;
+the six original R0 scalar modes remain supported.
 
 - [TY-R0 architecture and 25-profile plan](Design/TY-R0.md)
 - [TY01 implementation and qualification](Design/TY01-Powerwave.md)
@@ -135,3 +135,7 @@ Host qualification: Tools/qualify_ty03.py SANS SERIF NUMERAL_FONT --out NEW_DIRE
 use DejaVu Sans, DejaVu Serif and Carlito. Add --native after swift build. The TY03
 CI includes both earlier native regression studies. Platform/runtime integration
 is deliberately a separate gate.
+
+## TY04 / TY05 — variable and color specimens
+
+All 25 catalog profiles have source renderer candidates, including variable-axis strips, two-axis matrices, original fvar named instances, and the paginated OpenMoji 17 COLRv0 atlas. See [TY45 contracts, source hashes and asset rights](Design/TY45.md). The host prepares portable v5/v6 snapshots; the Swift renderer never selects OS fonts or substitutes emoji. CI gates native rendering and previous-profile regression.

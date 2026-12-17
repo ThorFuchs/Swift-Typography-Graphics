@@ -71,7 +71,7 @@ final class TypographyGraphicsTests: XCTestCase {
     func testFailClosed() throws {
         let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
         XCTAssertThrowsError(try engine.render(.init(profile: .axisMatrix, data: .init(font: identity)))) {
-            XCTAssertEqual($0 as? TypographyError, .profileNotImplemented(.axisMatrix))
+            XCTAssertEqual($0 as? TypographyError, .invalidRequest("Variable face and sample required."))
         }
         let wrong = FontReference(ref: identity.ref, sha256: String(repeating: "c", count: 64))
         XCTAssertThrowsError(try engine.render(.init(profile: .fontCard, data: .init(font: wrong)))) {
@@ -251,6 +251,8 @@ extension TypographyGraphicsTests {
 extension TypographyGraphicsTests {
     func testTY03RegistryAndFeatureKey() throws {
         XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY03Renderer).count, 21)
+        XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY04Renderer).count, 24)
+        XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY05Renderer).count, 25)
         let sample = TextSample(kind: .text, value: "AV")
         let sorted = try sample.resolved(features: [.init("kern",1),.init("liga",0)])
         let reversed = try sample.resolved(features: [.init("liga",0),.init("kern",1)])
@@ -315,5 +317,50 @@ extension TypographyGraphicsTests {
             .init(label:"a",features:[.init("kern",0)]),.init(label:"b",features:[.init("kern",0)])]))))
         XCTAssertThrowsError(try engine.render(.init(profile: .fontCard, data: .init(font: identity, samples: [sample]))))
         XCTAssertThrowsError(try SpecimenRequest.decodeJSON(Data(#"{"profile":"typography.shaping.feature-proof","data":{"trials":[{"label":"A","features":[{"tag":"kern","value":1,"extra":false}]}]},"properties":{}}"#.utf8)))
+    }
+}
+
+extension TypographyGraphicsTests {
+    func testVariableEvidenceAndExactSelection() throws {
+        let sample = TextSample(kind: .text,value:"A")
+        let key = try sample.resolved()
+        let glyph = makeFont(identity).glyphs[0]
+        let axis = FontAxis(tag:"wght",name:"Weight",minimum:100,defaultValue:400,maximum:900)
+        let coordinates = [AxisCoordinate(tag:"wght",value:400)]
+        let heavy = [AxisCoordinate(tag:"wght",value:900)]
+        let run = ShapedRun(key:key,backend:"Synthetic test only",glyphs:[
+            .init(glyphID:1,cluster:0,xAdvance:600,bounds:glyph.bounds,outline:glyph.outline)])
+        let inv = VariationEvidence(axes:[axis],instances:[.init(index:0,name:"Regular",coordinates:coordinates)],
+                                    runs:[.init(coordinates:coordinates,run:run),.init(coordinates:heavy,run:run)])
+        let font = FontSnapshot(version:5,identity:identity,family:"Test",style:"Variable",unitsPerEm:1000,ascender:800,descender:-200,inspectedScalars:[],glyphs:[],variation:inv)
+        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]))
+        let req = SpecimenRequest(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,900])))
+        let svg = try renderer.render(req)
+        XCTAssertEqual(svg,try renderer.render(req))
+        XCTAssertTrue(svg.contains("wght 900.000"))
+        XCTAssertThrowsError(try renderer.render(.init(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[100,400])))))
+        XCTAssertThrowsError(try renderer.render(.init(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,901])))))
+        XCTAssertThrowsError(try renderer.render(.init(profile:.axisMatrix,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,900]),y:.init(tag:"wght",values:[100,400])))))
+        XCTAssertTrue(try renderer.render(.init(profile:.namedInstances,data:.init(font:identity,sample:sample))).contains("Regular"))
+    }
+
+    func testColorEvidenceNoFallback() throws {
+        let ref = FontReference(ref:"emoji.openmoji",sha256:"8376fee074649ece235faba0d157d851f3d93632f0540ad1165feba1aba9ba37")
+        let glyph = makeFont(identity).glyphs[0]
+        let entry = EmojiEntry(sequence:["U+1F600"],label:"Synthetic test color",glyphID:1,layers:[
+            .init(rgba:[255,0,0,255],bounds:glyph.bounds!,outline:glyph.outline),
+            .init(rgba:[0,0,255,128],bounds:glyph.bounds!,outline:glyph.outline)])
+        let missing = EmojiEntry(sequence:["U+1F601"],label:"Synthetic missing",glyphID:nil,layers:[])
+        let proof = EmojiEvidence(group:"smileys-emotion",version:"17.0.0",page:1,pageSize:2,total:2,entries:[entry,missing])
+        let font = FontSnapshot(version:6,identity:ref,family:"Synthetic",style:"Test",unitsPerEm:1000,ascender:800,descender:-200,
+                                inspectedScalars:[],glyphs:[],emoji:proof)
+        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]))
+        let req = SpecimenRequest(profile:.emojiAtlas,data:.init(font:ref,emojiGroup:"smileys-emotion",emojiVersion:"17.0.0"),properties:.init(pageSize:2))
+        let svg = try renderer.render(req)
+        XCTAssertTrue(svg.contains("fill=\"#ff0000\""))
+        XCTAssertTrue(svg.contains("fill=\"#0000ff\""))
+        XCTAssertTrue(svg.contains("fill-opacity=\"0.502\""))
+        XCTAssertTrue(svg.contains("Unsupported sequence"))
+        XCTAssertThrowsError(try renderer.render(.init(profile:.emojiAtlas,data:req.data,properties:.init(page:2,pageSize:2))))
     }
 }

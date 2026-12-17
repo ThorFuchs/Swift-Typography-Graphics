@@ -72,24 +72,29 @@ public struct FontSnapshot: Codable, Sendable {
     public let unicodeVersion: String?
     public let blockCoverage: [BlockCoverage]?
     public let layoutFeatures: LayoutFeatureInventory?
+    public let variation: VariationEvidence?
+    public let emoji: EmojiEvidence?
 
     public init(version: Int = 1, identity: FontReference, family: String, style: String,
                 unitsPerEm: Int, ascender: Double, descender: Double,
                 xHeight: Double? = nil, capHeight: Double? = nil,
                 inspectedScalars: [String], glyphs: [SnapshotGlyph], shapedRuns: [ShapedRun]? = nil,
                 unicodeVersion: String? = nil, blockCoverage: [BlockCoverage]? = nil,
-                layoutFeatures: LayoutFeatureInventory? = nil) {
+                layoutFeatures: LayoutFeatureInventory? = nil, variation: VariationEvidence? = nil, emoji: EmojiEvidence? = nil) {
         self.version = version; self.identity = identity; self.family = family
         self.style = style; self.unitsPerEm = unitsPerEm
         self.ascender = ascender; self.descender = descender
         self.xHeight = xHeight; self.capHeight = capHeight
         self.inspectedScalars = inspectedScalars; self.glyphs = glyphs; self.shapedRuns = shapedRuns
-        self.unicodeVersion = unicodeVersion; self.blockCoverage = blockCoverage; self.layoutFeatures = layoutFeatures
+        self.unicodeVersion = unicodeVersion; self.blockCoverage = blockCoverage; self.layoutFeatures = layoutFeatures; self.variation = variation; self.emoji = emoji
     }
 
     public func validate() throws {
         try identity.validate()
-        guard (1...4).contains(version),
+        guard (1...6).contains(version),
+              (version == 5 ? variation != nil : variation == nil),
+              (version == 6 ? emoji != nil : emoji == nil),
+              version < 5 || (shapedRuns == nil && glyphs.isEmpty && inspectedScalars.isEmpty),
               version >= 2 || shapedRuns == nil,
               (version == 3 ? (unicodeVersion == UnicodeRepertoire.version && blockCoverage != nil) :
                 (version == 4 ? ((blockCoverage == nil && unicodeVersion == nil) || (blockCoverage != nil && unicodeVersion == UnicodeRepertoire.version)) :
@@ -152,6 +157,8 @@ public struct FontSnapshot: Codable, Sendable {
             }
         }
         try layoutFeatures?.validate()
+        try variation?.validate()
+        try emoji?.validate()
         let runs = shapedRuns ?? []
         guard runs.count <= 32 else { throw TypographyError.resourceLimit("Shaped runs") }
         for (i, run) in runs.enumerated() {
