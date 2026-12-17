@@ -88,7 +88,7 @@ def color_glyph(hb, blob, font, gs, text):
         elif all(g[k]==0 for k in ("xAdvance","yAdvance","xOffset","yOffset")) and outline(gs,name)["bounds"] is None:
             inert+=1
         else:return 0
-    if len(visible)!=1 or inert>text.count("\\ufe0f") or visible[0]["xOffset"]!=0 or visible[0]["yOffset"]!=0:return 0
+    if len(visible)!=1 or inert>text.count(chr(0xfe0f)) or visible[0]["xOffset"]!=0 or visible[0]["yOffset"]!=0:return 0
     return visible[0]["glyphID"]
 
 def emoji_snapshot(path,identity,request,catalog_path):
