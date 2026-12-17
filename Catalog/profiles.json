@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "engine": "typography",
+  "qualification": "source-candidate",
+  "profiles": [
+    {
+      "id": "typography.identity.font-card",
+      "family": "identity",
+      "phase": "TY01",
+      "status": "r0-scalar-renderer",
+      "targetData": "font; optional sample preset",
+      "targetProperties": "metadata fields, hero glyphs and arrangement",
+      "dataSchema": "Schemas/identity.font-card.data.schema.json",
+      "propertiesSchema": "Schemas/identity.font-card.properties.schema.json"
+    },
+    {
+      "id": "typography.identity.alphabet",
+      "family": "identity",
+      "phase": "TY01",
+      "status": "r0-scalar-renderer",
+      "targetData": "font; character set or preset",
+      "targetProperties": "case grouping, language, cell spacing",
+      "dataSchema": "Schemas/identity.alphabet.data.schema.json",
+      "propertiesSchema": "Schemas/identity.alphabet.properties.schema.json"
+    },
+    {
+      "id": "typography.identity.pangram",
+      "family": "identity",
+      "phase": "TY01",
+      "status": "planned",
+      "targetData": "font; sample or language preset",
+      "targetProperties": "lines, case, alignment"
+    },
+    {
+      "id": "typography.identity.numerals",
+      "family": "identity",
+      "phase": "TY01",
+      "status": "r0-scalar-renderer",
+      "targetData": "font; sample or numeric preset",
+      "targetProperties": "currency/punctuation inclusion, grouping",
+      "dataSchema": "Schemas/identity.numerals.data.schema.json",
+      "propertiesSchema": "Schemas/identity.numerals.properties.schema.json"
+    },
+    {
+      "id": "typography.repertoire.glyph-grid",
+      "family": "repertoire",
+      "phase": "TY02",
+      "status": "r0-scalar-renderer",
+      "targetData": "font; scalar list or glyph inventory selection",
+      "targetProperties": "cell labels, order, columns, page size",
+      "dataSchema": "Schemas/repertoire.glyph-grid.data.schema.json",
+      "propertiesSchema": "Schemas/repertoire.glyph-grid.properties.schema.json"
+    },
+    {
+      "id": "typography.repertoire.unicode-block",
+      "family": "repertoire",
+      "phase": "TY02",
+      "status": "planned",
+      "targetData": "font; block ID or scalar range; Unicode version",
+      "targetProperties": "hex axes, status labels, pagination"
+    },
+    {
+      "id": "typography.repertoire.emoji-atlas",
+      "family": "repertoire",
+      "phase": "TY05",
+      "status": "planned",
+      "targetData": "emoji font; pinned sequence set/group",
+      "targetProperties": "grouping, page size, sequence labels and support status"
+    },
+    {
+      "id": "typography.repertoire.coverage-matrix",
+      "family": "repertoire",
+      "phase": "TY02",
+      "status": "planned",
+      "targetData": "fonts; blocks or probes; pinned Unicode version",
+      "targetProperties": "metric count/percent, sorting, missing report; denominator policy fixed"
+    },
+    {
+      "id": "typography.comparison.family-grid",
+      "family": "comparison",
+      "phase": "TY01",
+      "status": "r0-scalar-renderer",
+      "targetData": "fonts; common sample",
+      "targetProperties": "layout; equal em, matched cap height or x-height",
+      "dataSchema": "Schemas/comparison.family-grid.data.schema.json",
+      "propertiesSchema": "Schemas/comparison.family-grid.properties.schema.json"
+    },
+    {
+      "id": "typography.comparison.face-grid",
+      "family": "comparison",
+      "phase": "TY01",
+      "status": "planned",
+      "targetData": "family; specific faces or all admitted faces; sample",
+      "targetProperties": "order by weight/width/slant, grouping"
+    },
+    {
+      "id": "typography.comparison.superfamily",
+      "family": "comparison",
+      "phase": "TY01",
+      "status": "planned",
+      "targetData": "superfamily reference; common sample",
+      "targetProperties": "members/order, same normalization"
+    },
+    {
+      "id": "typography.comparison.waterfall",
+      "family": "comparison",
+      "phase": "TY01",
+      "status": "planned",
+      "targetData": "font; sample; ordered physical sizes or scale",
+      "targetProperties": "line arrangement, size labels"
+    },
+    {
+      "id": "typography.comparison.type-scale",
+      "family": "comparison",
+      "phase": "TY01",
+      "status": "planned",
+      "targetData": "ordered role records containing font, size, sample",
+      "targetProperties": "labels, layout, line-height display; never conflate with same-text waterfall"
+    },
+    {
+      "id": "typography.geometry.glyph-anatomy",
+      "family": "geometry",
+      "phase": "TY03",
+      "status": "r0-scalar-renderer",
+      "targetData": "font; one scalar or explicit glyph selection",
+      "targetProperties": "baseline, cap/x-height, ascender/descender, ink box, advance, verified anatomy annotations",
+      "dataSchema": "Schemas/geometry.glyph-anatomy.data.schema.json",
+      "propertiesSchema": "Schemas/geometry.glyph-anatomy.properties.schema.json"
+    },
+    {
+      "id": "typography.geometry.outline-points",
+      "family": "geometry",
+      "phase": "TY03",
+      "status": "planned",
+      "targetData": "font; one glyph",
+      "targetProperties": "curves, vertices, handles, optional tangent diagnostics; actual outline"
+    },
+    {
+      "id": "typography.geometry.proportions",
+      "family": "geometry",
+      "phase": "TY03",
+      "status": "planned",
+      "targetData": "fonts; glyph/sample anchors",
+      "targetProperties": "equal-em or matched-height normalization, measured/source metric labels"
+    },
+    {
+      "id": "typography.geometry.spacing",
+      "family": "geometry",
+      "phase": "TY03",
+      "status": "planned",
+      "targetData": "font; glyphs or short string",
+      "targetProperties": "advances, bearings, ink bounds, positions"
+    },
+    {
+      "id": "typography.geometry.kerning-pairs",
+      "family": "geometry",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "font; list of pairs",
+      "targetProperties": "kern on/off, shaped advances and delta"
+    },
+    {
+      "id": "typography.shaping.ligatures",
+      "family": "shaping",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "font; list of sample sequences",
+      "targetProperties": "supported feature toggles, resulting glyph runs"
+    },
+    {
+      "id": "typography.shaping.numeral-styles",
+      "family": "shaping",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "font; numeric samples",
+      "targetProperties": "requested pnum/tnum/lnum/onum features and actual effect"
+    },
+    {
+      "id": "typography.shaping.diacritics",
+      "family": "shaping",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "font; base/mark sequences",
+      "targetProperties": "normalization explicit, glyph positioning proof"
+    },
+    {
+      "id": "typography.shaping.feature-proof",
+      "family": "shaping",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "font; samples and feature settings",
+      "targetProperties": "compare requested tags/values, actual applied results"
+    },
+    {
+      "id": "typography.variation.axis-strip",
+      "family": "variation",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "variable face; axis and sampled values; sample",
+      "targetProperties": "sample order, labels, shared normalization"
+    },
+    {
+      "id": "typography.variation.axis-matrix",
+      "family": "variation",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "variable face; two distinct axes and sampled values; sample",
+      "targetProperties": "x/y axis assignment, cells, fixed other coordinates"
+    },
+    {
+      "id": "typography.variation.named-instances",
+      "family": "variation",
+      "phase": "TY04",
+      "status": "planned",
+      "targetData": "variable face; sample; instance set optional",
+      "targetProperties": "metadata, order and grouping; no invented instances"
+    }
+  ]
+}

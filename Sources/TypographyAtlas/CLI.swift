@@ -1,0 +1,30 @@
+import Foundation
+import TypographyGraphics
+
+@main
+struct TypographyAtlas {
+    static func main() throws {
+        let args = Array(CommandLine.arguments.dropFirst())
+        guard args.count >= 3, args.count <= 34 else {
+            throw TypographyError.invalidRequest("Usage: typography-atlas REQUEST.json OUTPUT.svg SNAPSHOT.json [SNAPSHOT.json ...]")
+        }
+        func read(_ path: String, maximum: Int) throws -> Data {
+            let url = URL(fileURLWithPath: path)
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            let data = try handle.read(upToCount: maximum + 1) ?? Data()
+            guard data.count <= maximum else { throw TypographyError.resourceLimit(path) }
+            return data
+        }
+        let decoder = JSONDecoder()
+        let request = try SpecimenRequest.decodeJSON(read(args[0], maximum: 65_536))
+        let snapshots = try args.dropFirst(2).map {
+            try decoder.decode(FontSnapshot.self, from: read($0, maximum: 16_000_000))
+        }
+        let provider = try SnapshotFontProvider(snapshots)
+        let svg = try TypographyRenderer(provider: provider).render(request)
+        let out = URL(fileURLWithPath: args[1])
+        try Data(svg.utf8).write(to: out, options: .withoutOverwriting)
+        print("Rendered \(request.profile.rawValue): \(out.path)")
+    }
+}

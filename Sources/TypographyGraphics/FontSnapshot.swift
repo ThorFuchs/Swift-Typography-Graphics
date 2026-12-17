@@ -1,0 +1,156 @@
+import Foundation
+
+public struct FontPoint: Codable, Equatable, Sendable {
+    public let x: Double
+    public let y: Double
+    public init(_ x: Double, _ y: Double) { self.x = x; self.y = y }
+    var valid: Bool { x.isFinite && y.isFinite && abs(x) <= 100_000 && abs(y) <= 100_000 }
+}
+
+public struct FontBounds: Codable, Equatable, Sendable {
+    public let minX: Double
+    public let minY: Double
+    public let maxX: Double
+    public let maxY: Double
+    public init(minX: Double, minY: Double, maxX: Double, maxY: Double) {
+        self.minX = minX; self.minY = minY; self.maxX = maxX; self.maxY = maxY
+    }
+    var valid: Bool {
+        FontPoint(minX, minY).valid && FontPoint(maxX, maxY).valid &&
+        minX <= maxX && minY <= maxY
+    }
+}
+
+public struct OutlineCommand: Codable, Sendable {
+    public enum Kind: String, Codable, Sendable { case move, line, quadratic, cubic, close }
+    public let kind: Kind
+    public let points: [FontPoint]
+    public init(_ kind: Kind, _ points: [FontPoint] = []) {
+        self.kind = kind; self.points = points
+    }
+
+    var valid: Bool {
+        let count: Int = switch kind {
+        case .move, .line: 1
+        case .quadratic: 2
+        case .cubic: 3
+        case .close: 0
+        }
+        return points.count == count && points.allSatisfy(\.valid)
+    }
+}
+
+public struct SnapshotGlyph: Codable, Sendable {
+    public let scalar: String
+    public let glyphID: Int
+    public let advance: Double
+    public let bounds: FontBounds?
+    public let outline: [OutlineCommand]
+    public init(scalar: String, glyphID: Int, advance: Double,
+                bounds: FontBounds?, outline: [OutlineCommand]) {
+        self.scalar = scalar; self.glyphID = glyphID; self.advance = advance
+        self.bounds = bounds; self.outline = outline
+    }
+}
+
+/// A bounded, explicit, default-instance proof. Its source hash describes the font
+/// bytes; this value does not independently authenticate the snapshot producer.
+public struct FontSnapshot: Codable, Sendable {
+    public let version: Int
+    public let identity: FontReference
+    public let family: String
+    public let style: String
+    public let unitsPerEm: Int
+    public let ascender: Double
+    public let descender: Double
+    public let xHeight: Double?
+    public let capHeight: Double?
+    /// Every requested scalar is listed, including unmapped scalars.
+    public let inspectedScalars: [String]
+    public let glyphs: [SnapshotGlyph]
+
+    public init(version: Int = 1, identity: FontReference, family: String, style: String,
+                unitsPerEm: Int, ascender: Double, descender: Double,
+                xHeight: Double? = nil, capHeight: Double? = nil,
+                inspectedScalars: [String], glyphs: [SnapshotGlyph]) {
+        self.version = version; self.identity = identity; self.family = family
+        self.style = style; self.unitsPerEm = unitsPerEm
+        self.ascender = ascender; self.descender = descender
+        self.xHeight = xHeight; self.capHeight = capHeight
+        self.inspectedScalars = inspectedScalars; self.glyphs = glyphs
+    }
+
+    public func validate() throws {
+        try identity.validate()
+        guard version == 1, (16...16384).contains(unitsPerEm),
+              !family.isEmpty, family.utf8.count <= 256, style.utf8.count <= 256,
+              FontPoint(ascender, descender).valid, ascender > descender,
+              (xHeight.map { $0.isFinite && $0 > 0 && $0 <= 100_000 } ?? true),
+              (capHeight.map { $0.isFinite && $0 > 0 && $0 <= 100_000 } ?? true),
+              inspectedScalars.count <= 512,
+              Set(inspectedScalars).count == inspectedScalars.count,
+              glyphs.count <= inspectedScalars.count else {
+            throw TypographyError.invalidSnapshot("Invalid metadata or snapshot size.")
+        }
+        let inspected = Set(inspectedScalars)
+        for scalar in inspected { _ = try ScalarCode.parse(scalar) }
+        var seen = Set<String>()
+        var total = 0
+        for glyph in glyphs {
+            guard inspected.contains(glyph.scalar), seen.insert(glyph.scalar).inserted,
+                  (1...65535).contains(glyph.glyphID), glyph.advance.isFinite,
+                  (0...100_000).contains(glyph.advance),
+                  glyph.outline.count <= 8192,
+                  glyph.outline.allSatisfy(\.valid),
+                  (glyph.bounds?.valid ?? true),
+                  glyph.outline.isEmpty == (glyph.bounds == nil) else {
+                throw TypographyError.invalidSnapshot("Invalid glyph: \(glyph.scalar)")
+            }
+            total += glyph.outline.count
+            guard total <= 100_000 else { throw TypographyError.resourceLimit("Outline commands") }
+            var open = false
+            for command in glyph.outline {
+                switch command.kind {
+                case .move:
+                    guard !open else { throw TypographyError.invalidSnapshot("Unclosed contour") }
+                    open = true
+                case .close:
+                    guard open else { throw TypographyError.invalidSnapshot("Close without contour") }
+                    open = false
+                default:
+                    guard open else { throw TypographyError.invalidSnapshot("Segment without contour") }
+                }
+            }
+            guard !open else { throw TypographyError.invalidSnapshot("Unclosed contour") }
+        }
+    }
+}
+
+/// Implementations resolve a complete identity, with no platform or font fallback.
+public protocol FontOutlineProvider: Sendable {
+    func snapshot(for reference: FontReference) throws -> FontSnapshot
+}
+
+public struct SnapshotFontProvider: FontOutlineProvider {
+    private let snapshots: [FontSnapshot]
+    public init(_ snapshots: [FontSnapshot]) throws {
+        guard snapshots.count <= 32 else { throw TypographyError.resourceLimit("Font snapshots") }
+        for snapshot in snapshots { try snapshot.validate() }
+        for (index, snapshot) in snapshots.enumerated() {
+            guard !snapshots.prefix(index).contains(where: { $0.identity == snapshot.identity }) else {
+                throw TypographyError.invalidSnapshot("Duplicate font identity")
+            }
+        }
+        self.snapshots = snapshots
+    }
+    public func snapshot(for reference: FontReference) throws -> FontSnapshot {
+        try reference.validate()
+        guard let value = snapshots.first(where: { $0.identity == reference }) else {
+            if snapshots.contains(where: { $0.identity.ref == reference.ref }) {
+                throw TypographyError.fontIdentityMismatch(reference.ref)
+            }
+            throw TypographyError.fontUnavailable(reference.ref)
+        }
+        return value
+    }
+}
