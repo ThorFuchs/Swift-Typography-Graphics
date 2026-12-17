@@ -1,17 +1,33 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "typography.comparison.family-grid properties",
-  "type": "object",
-  "properties": {
-    "emSize": {
-      "type": "number",
-      "minimum": 16,
-      "maximum": 512
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "emSize": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 512
+        },
+        "showCodepoints": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
     },
-    "showCodepoints": {
-      "type": "boolean"
+    {
+      "type": "object",
+      "properties": {
+        "emSize": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 512
+        }
+      },
+      "required": [],
+      "additionalProperties": false
     }
-  },
-  "required": [],
-  "additionalProperties": false
+  ]
 }

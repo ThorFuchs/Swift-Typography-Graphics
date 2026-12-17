@@ -5,12 +5,6 @@
   "properties": {
     "font": {
       "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "ref",
-        "sha256",
-        "faceIndex"
-      ],
       "properties": {
         "ref": {
           "type": "string",
@@ -26,7 +20,13 @@
           "minimum": 0,
           "maximum": 65535
         }
-      }
+      },
+      "required": [
+        "ref",
+        "sha256",
+        "faceIndex"
+      ],
+      "additionalProperties": false
     },
     "glyph": {
       "type": "string",

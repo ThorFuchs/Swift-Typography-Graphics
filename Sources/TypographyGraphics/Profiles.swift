@@ -46,6 +46,11 @@ public enum SpecimenProfile: String, Codable, Sendable, CaseIterable {
         default: false
         }
     }
+    /// TY01 adds all Identity and Comparison profiles to the existing R0 slice.
+    public var hasTY01Renderer: Bool {
+        hasR0Renderer || [.pangram, .faceGrid, .superfamily, .waterfall, .typeScale].contains(self)
+    }
+
 }
 
 public enum TypographyError: Error, Equatable, Sendable {
@@ -55,6 +60,7 @@ public enum TypographyError: Error, Equatable, Sendable {
     case fontIdentityMismatch(String)
     case profileNotImplemented(SpecimenProfile)
     case glyphUnavailable(String)
+    case shapedRunUnavailable(String)
     case resourceLimit(String)
 }
 
@@ -79,14 +85,93 @@ public struct FontReference: Codable, Equatable, Sendable {
     }
 }
 
+/// R1 bounded single-direction Western/Greek sample. No implicit normalization.
+public struct TextSample: Codable, Sendable {
+    public enum Kind: String, Codable, Sendable { case text, preset }
+    public let kind: Kind
+    public let value: String
+    public let language: String?
+    public let script: String?
+    public init(kind: Kind, value: String, language: String? = nil, script: String? = nil) {
+        self.kind = kind; self.value = value; self.language = language; self.script = script
+    }
+
+    public func resolved() throws -> ShapingKey {
+        let defaults: (String, String, String)
+        switch kind {
+        case .text: defaults = (value, "en", "Latn")
+        case .preset:
+            switch value {
+            case "sample.pangram.en": defaults = ("The quick brown fox jumps over the lazy dog.", "en", "Latn")
+            case "sample.pangram.de": defaults = ("Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich.", "de", "Latn")
+            case "sample.mixed-case": defaults = ("Aa Bb Gg Qq Rr", "en", "Latn")
+            case "sample.confusables": defaults = ("Il1 O0 S5 B8", "en", "Latn")
+            case "sample.financial": defaults = ("€ 12.345,67 · $ 890.50", "en", "Latn")
+            case "sample.greek": defaults = ("ΑΒΓΔΩ αβγδω", "el", "Grek")
+            case "sample.math-inline": defaults = ("± × ÷ ≠ ≤ ≥ ∞ ≈", "en", "Latn")
+            case "sample.kerning": defaults = ("AV WA To Ta Yo", "en", "Latn")
+            default: throw TypographyError.invalidRequest("Unknown sample preset: \(value)")
+            }
+        }
+        let key = ShapingKey(text: defaults.0, language: language ?? defaults.1, script: script ?? defaults.2)
+        try key.validate()
+        return key
+    }
+}
+
+public struct ShapingKey: Codable, Sendable {
+    public let text: String
+    public let language: String
+    public let script: String
+    public init(text: String, language: String, script: String) {
+        self.text = text; self.language = language; self.script = script
+    }
+    func matches(_ other: ShapingKey) -> Bool {
+        text.utf8.elementsEqual(other.text.utf8) && language == other.language && script == other.script
+    }
+    func validate() throws {
+        guard (1...512).contains(text.utf8.count),
+              (1...32).contains(language.utf8.count),
+              language.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }),
+              ["Latn", "Grek"].contains(script),
+              text.unicodeScalars.allSatisfy({ scalar in
+                  let v = scalar.value
+                  guard scalar.properties.generalCategory != .format else { return false }
+                  // Explicit LTR Western/Greek scope; no controls, bidi formatting or emoji.
+                  return (32...126).contains(v) || (0xa0...0x24f).contains(v)
+                      || (0x300...0x3ff).contains(v) || (0x1e00...0x1fff).contains(v)
+                      || (0x2010...0x2027).contains(v) || (0x2030...0x205e).contains(v)
+                      || (0x2070...0x209f).contains(v) || (0x20a0...0x20cf).contains(v)
+                      || (0x2100...0x22ff).contains(v) || (0x2500...0x25ff).contains(v)
+              }) else { throw TypographyError.invalidRequest("Expected bounded LTR Western/Greek sample.") }
+    }
+}
+
+public struct TypeRole: Codable, Sendable {
+    public let role: String
+    public let font: FontReference
+    public let size: Double
+    public let sample: TextSample
+    public let lineHeight: Double?
+    public init(role: String, font: FontReference, size: Double, sample: TextSample, lineHeight: Double? = nil) {
+        self.role = role; self.font = font; self.size = size; self.sample = sample; self.lineHeight = lineHeight
+    }
+}
+
 public struct SpecimenData: Codable, Sendable {
     public let font: FontReference?
     public let fonts: [FontReference]?
     public let scalars: [String]?
     public let glyph: String?
+    public let sample: TextSample?
+    public let sizes: [Double]?
+    public let roles: [TypeRole]?
+    public let superfamily: String?
     public init(font: FontReference? = nil, fonts: [FontReference]? = nil,
-                scalars: [String]? = nil, glyph: String? = nil) {
+                scalars: [String]? = nil, glyph: String? = nil, sample: TextSample? = nil,
+                sizes: [Double]? = nil, roles: [TypeRole]? = nil, superfamily: String? = nil) {
         self.font = font; self.fonts = fonts; self.scalars = scalars; self.glyph = glyph
+        self.sample = sample; self.sizes = sizes; self.roles = roles; self.superfamily = superfamily
     }
 }
 
@@ -142,11 +227,21 @@ extension SpecimenRequest {
             return obj
         }
         let root = try object(value, allowed: ["profile", "data", "properties"])
-        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph"])
+        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily"])
         _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints"])
         if let font = data["font"] { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }
         if let fonts = data["fonts"] as? [Any] {
             for font in fonts { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }
+        }
+        if let sample = data["sample"] {
+            _ = try object(sample, allowed: ["kind", "value", "language", "script"])
+        }
+        if let roles = data["roles"] as? [Any] {
+            for role in roles {
+                let r = try object(role, allowed: ["role", "font", "size", "sample", "lineHeight"])
+                _ = try object(r["font"], allowed: ["ref", "sha256", "faceIndex"])
+                _ = try object(r["sample"], allowed: ["kind", "value", "language", "script"])
+            }
         }
         return try JSONDecoder().decode(SpecimenRequest.self, from: bytes)
     }

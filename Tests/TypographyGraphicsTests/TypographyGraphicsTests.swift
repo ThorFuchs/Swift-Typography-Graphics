@@ -83,3 +83,71 @@ final class TypographyGraphicsTests: XCTestCase {
         XCTAssertThrowsError(try SpecimenRequest.decodeJSON(Data(#"{"profile":"typography.identity.font-card","data":{},"properties":{},"unknown":1}"#.utf8)))
     }
 }
+
+extension TypographyGraphicsTests {
+    private func shapedFont(_ ref: FontReference, family: String = "Test & Outline", style: String = "Proof") throws -> FontSnapshot {
+        let base = makeFont(ref)
+        let g = base.glyphs[0]
+        let samples = [TextSample(kind: .preset, value: "sample.pangram.en"),
+                       TextSample(kind: .preset, value: "sample.mixed-case"),
+                       TextSample(kind: .text, value: "AV")]
+        let runs = try samples.map { sample in
+            ShapedRun(key: try sample.resolved(), backend: "synthetic test witness",
+                      glyphs: [
+                        PositionedGlyph(glyphID: 1, cluster: 0, xAdvance: 500, bounds: g.bounds, outline: g.outline),
+                        PositionedGlyph(glyphID: 1, cluster: 1, xAdvance: 600, xOffset: -25, bounds: g.bounds, outline: g.outline)
+                      ])
+        }
+        return FontSnapshot(version: 2, identity: ref, family: family, style: style,
+                            unitsPerEm: 1000, ascender: 800, descender: -200,
+                            xHeight: 450, capHeight: 700, inspectedScalars: base.inspectedScalars,
+                            glyphs: base.glyphs, shapedRuns: runs)
+    }
+
+    func testTY01RegistryAndAllShapedProfiles() throws {
+        XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY01Renderer).count, 11)
+        let font = try shapedFont(identity), cut = try shapedFont(other, style: "Bold")
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, cut]))
+        let sample = TextSample(kind: .text, value: "AV")
+        let requests: [SpecimenRequest] = [
+            .init(profile: .fontCard, data: .init(font: identity, sample: sample)),
+            .init(profile: .pangram, data: .init(font: identity)),
+            .init(profile: .familyGrid, data: .init(fonts: [identity, other], sample: sample)),
+            .init(profile: .faceGrid, data: .init(fonts: [identity, other], sample: sample)),
+            .init(profile: .superfamily, data: .init(fonts: [identity, other], sample: sample, superfamily: "Test group")),
+            .init(profile: .waterfall, data: .init(font: identity, sample: sample, sizes: [16, 32, 64])),
+            .init(profile: .typeScale, data: .init(roles: [
+                TypeRole(role: "display", font: identity, size: 96, sample: sample, lineHeight: 120),
+                TypeRole(role: "caption", font: other, size: 24, sample: sample)
+            ]))
+        ]
+        for request in requests {
+            let svg = try engine.render(request)
+            XCTAssertTrue(svg.contains("Positioned glyph outlines"), request.profile.rawValue)
+            XCTAssertFalse(svg.contains("<text>AV</text>"))
+            XCTAssertTrue(svg.contains("<path "))
+            XCTAssertEqual(svg, try engine.render(request))
+        }
+        let waterfall = try engine.render(requests[5])
+        XCTAssertEqual(waterfall.components(separatedBy: "<path ").count - 1, 6)
+        let roles = try engine.render(requests[6])
+        XCTAssertTrue(roles.contains("line 120.000 px"))
+    }
+
+    func testShapingFailClosed() throws {
+        let font = try shapedFont(identity)
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, try shapedFont(other, family: "Different")]))
+        let sample = TextSample(kind: .text, value: "AV")
+        let missing = TextSample(kind: .text, value: "VA")
+        XCTAssertThrowsError(try engine.render(.init(profile: .pangram, data: .init(font: identity, sample: missing))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .waterfall, data: .init(font: identity, sample: sample, sizes: [64, 32]))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .faceGrid, data: .init(fonts: [identity, other], sample: sample))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .superfamily, data: .init(fonts: [identity, other], sample: sample))))
+        XCTAssertThrowsError(try TextSample(kind: .text, value: "A\nB").resolved())
+        XCTAssertThrowsError(try TextSample(kind: .text, value: "💡").resolved())
+        XCTAssertThrowsError(try TextSample(kind: .preset, value: "unknown").resolved())
+        let composed = try TextSample(kind: .text, value: "é").resolved()
+        let decomposed = try TextSample(kind: .text, value: "e\u{301}").resolved()
+        XCTAssertFalse(composed.matches(decomposed))
+    }
+}

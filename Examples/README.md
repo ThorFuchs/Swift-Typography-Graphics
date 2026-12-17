@@ -32,3 +32,31 @@ swift run typography-atlas /tmp/ty-study/glyph-anatomy.request.json \
 ```
 
 The CLI refuses to overwrite an existing output.
+
+## TY01 shaped specimen
+
+Waterfall takes a text/preset sample and a strictly increasing array of
+physical px sizes. Use the same exact font identity and file manifest across
+preparation and rendering. The source digest below is illustrative only.
+
+```json
+{
+  "profile": "typography.comparison.waterfall",
+  "data": {
+    "font": {
+      "ref": "sans.default",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "faceIndex": 0
+    },
+    "sample": {"kind": "text", "value": "Quick brown fox"},
+    "sizes": [20, 28, 40, 52, 68, 88]
+  },
+  "properties": {}
+}
+```
+
+In this wave, exact face selection via SHA-256 + collection face index is
+mandatory. The shared semantic resolver is a later integration. The
+`sample` tagged union supports the eight presets in
+`Catalog/sample-presets.json` or custom bounded text; optional language/script
+override defaults. No implicit normalization or fallback.

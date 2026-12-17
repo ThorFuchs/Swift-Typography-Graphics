@@ -40,7 +40,7 @@ def main(first, second):
             raise AssertionError("Mismatched hash accepted")
         except ValueError as exc:
             assert "SHA-256" in str(exc)
-        print("PASS 25 registry IDs, 13 schemas, 6 valid + 18 invalid requests, actual font metrics/path extraction, hash mismatch")
+        print(f"PASS 25 registry IDs, {len(list((ROOT / 'Schemas').glob('*.json')))} current schemas, 6 legacy valid + 18 invalid requests, actual font metrics/path extraction, hash mismatch")
         print("Font A:",snapshot["family"],snapshot["identity"]["sha256"])
         second_snapshot = json.loads((out/"font-b.json").read_text())
         print("Font B:",second_snapshot["family"],second_snapshot["identity"]["sha256"])

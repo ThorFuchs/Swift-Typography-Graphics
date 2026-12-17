@@ -1,0 +1,40 @@
+name: TY01 qualification
+on:
+  push:
+    branches: [main, "work/ty01-*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4.3-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and host proof tools
+        run: |
+          swift --version
+          swift --version | grep -E 'Swift version 6\.4'
+          apt-get update
+          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b fonts-dejavu-core
+          python3 -m venv /tmp/ty01-venv
+          /tmp/ty01-venv/bin/pip install -r Tools/requirements.txt
+      - name: Swift tests
+        run: swift test
+      - name: End-to-end native SVG study
+        run: |
+          /tmp/ty01-venv/bin/python Tools/qualify_ty01.py \
+            /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
+            /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf \
+            /usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf \
+            --out /tmp/ty01-study --native
+          mkdir -p /tmp/ty01-evidence
+          cp /tmp/ty01-study/*.svg /tmp/ty01-study/qualification.json /tmp/ty01-evidence/
+          cp /usr/share/doc/fonts-dejavu-core/copyright /tmp/ty01-evidence/font-notices.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ty01-native-svg-study
+          path: /tmp/ty01-evidence
+          if-no-files-found: error

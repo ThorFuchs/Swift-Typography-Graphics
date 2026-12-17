@@ -68,21 +68,23 @@ public struct FontSnapshot: Codable, Sendable {
     /// Every requested scalar is listed, including unmapped scalars.
     public let inspectedScalars: [String]
     public let glyphs: [SnapshotGlyph]
+    public let shapedRuns: [ShapedRun]?
 
     public init(version: Int = 1, identity: FontReference, family: String, style: String,
                 unitsPerEm: Int, ascender: Double, descender: Double,
                 xHeight: Double? = nil, capHeight: Double? = nil,
-                inspectedScalars: [String], glyphs: [SnapshotGlyph]) {
+                inspectedScalars: [String], glyphs: [SnapshotGlyph], shapedRuns: [ShapedRun]? = nil) {
         self.version = version; self.identity = identity; self.family = family
         self.style = style; self.unitsPerEm = unitsPerEm
         self.ascender = ascender; self.descender = descender
         self.xHeight = xHeight; self.capHeight = capHeight
-        self.inspectedScalars = inspectedScalars; self.glyphs = glyphs
+        self.inspectedScalars = inspectedScalars; self.glyphs = glyphs; self.shapedRuns = shapedRuns
     }
 
     public func validate() throws {
         try identity.validate()
-        guard version == 1, (16...16384).contains(unitsPerEm),
+        guard (version == 1 || version == 2),
+              version == 2 || shapedRuns == nil, (16...16384).contains(unitsPerEm),
               !family.isEmpty, family.utf8.count <= 256, style.utf8.count <= 256,
               FontPoint(ascender, descender).valid, ascender > descender,
               (xHeight.map { $0.isFinite && $0 > 0 && $0 <= 100_000 } ?? true),
@@ -122,6 +124,18 @@ public struct FontSnapshot: Codable, Sendable {
                 }
             }
             guard !open else { throw TypographyError.invalidSnapshot("Unclosed contour") }
+        }
+        let runs = shapedRuns ?? []
+        guard runs.count <= 32 else { throw TypographyError.resourceLimit("Shaped runs") }
+        for (i, run) in runs.enumerated() {
+            try run.validate()
+            guard !runs.prefix(i).contains(where: { $0.key.matches(run.key) }) else {
+                throw TypographyError.invalidSnapshot("Duplicate shaped run.")
+            }
+            for glyph in run.glyphs {
+                total += glyph.outline.count
+                guard total <= 100_000 else { throw TypographyError.resourceLimit("Snapshot outline commands") }
+            }
         }
     }
 }

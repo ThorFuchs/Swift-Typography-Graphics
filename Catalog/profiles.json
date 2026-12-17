@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "engine": "typography",
   "qualification": "source-candidate",
   "profiles": [
@@ -7,9 +7,13 @@
       "id": "typography.identity.font-card",
       "family": "identity",
       "phase": "TY01",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; optional sample preset",
       "targetProperties": "metadata fields, hero glyphs and arrangement",
+      "modes": [
+        "scalar",
+        "shaped"
+      ],
       "dataSchema": "Schemas/identity.font-card.data.schema.json",
       "propertiesSchema": "Schemas/identity.font-card.properties.schema.json"
     },
@@ -17,9 +21,12 @@
       "id": "typography.identity.alphabet",
       "family": "identity",
       "phase": "TY01",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; character set or preset",
       "targetProperties": "case grouping, language, cell spacing",
+      "modes": [
+        "scalar"
+      ],
       "dataSchema": "Schemas/identity.alphabet.data.schema.json",
       "propertiesSchema": "Schemas/identity.alphabet.properties.schema.json"
     },
@@ -27,17 +34,25 @@
       "id": "typography.identity.pangram",
       "family": "identity",
       "phase": "TY01",
-      "status": "planned",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; sample or language preset",
-      "targetProperties": "lines, case, alignment"
+      "targetProperties": "lines, case, alignment",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/identity.pangram.data.schema.json",
+      "propertiesSchema": "Schemas/identity.pangram.properties.schema.json"
     },
     {
       "id": "typography.identity.numerals",
       "family": "identity",
       "phase": "TY01",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; sample or numeric preset",
       "targetProperties": "currency/punctuation inclusion, grouping",
+      "modes": [
+        "scalar"
+      ],
       "dataSchema": "Schemas/identity.numerals.data.schema.json",
       "propertiesSchema": "Schemas/identity.numerals.properties.schema.json"
     },
@@ -45,9 +60,12 @@
       "id": "typography.repertoire.glyph-grid",
       "family": "repertoire",
       "phase": "TY02",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; scalar list or glyph inventory selection",
       "targetProperties": "cell labels, order, columns, page size",
+      "modes": [
+        "scalar"
+      ],
       "dataSchema": "Schemas/repertoire.glyph-grid.data.schema.json",
       "propertiesSchema": "Schemas/repertoire.glyph-grid.properties.schema.json"
     },
@@ -79,9 +97,13 @@
       "id": "typography.comparison.family-grid",
       "family": "comparison",
       "phase": "TY01",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "fonts; common sample",
       "targetProperties": "layout; equal em, matched cap height or x-height",
+      "modes": [
+        "scalar",
+        "shaped"
+      ],
       "dataSchema": "Schemas/comparison.family-grid.data.schema.json",
       "propertiesSchema": "Schemas/comparison.family-grid.properties.schema.json"
     },
@@ -89,41 +111,64 @@
       "id": "typography.comparison.face-grid",
       "family": "comparison",
       "phase": "TY01",
-      "status": "planned",
+      "status": "ty01-renderer-candidate",
       "targetData": "family; specific faces or all admitted faces; sample",
-      "targetProperties": "order by weight/width/slant, grouping"
+      "targetProperties": "order by weight/width/slant, grouping",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/comparison.face-grid.data.schema.json",
+      "propertiesSchema": "Schemas/comparison.face-grid.properties.schema.json"
     },
     {
       "id": "typography.comparison.superfamily",
       "family": "comparison",
       "phase": "TY01",
-      "status": "planned",
+      "status": "ty01-renderer-candidate",
       "targetData": "superfamily reference; common sample",
-      "targetProperties": "members/order, same normalization"
+      "targetProperties": "members/order, same normalization",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/comparison.superfamily.data.schema.json",
+      "propertiesSchema": "Schemas/comparison.superfamily.properties.schema.json"
     },
     {
       "id": "typography.comparison.waterfall",
       "family": "comparison",
       "phase": "TY01",
-      "status": "planned",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; sample; ordered physical sizes or scale",
-      "targetProperties": "line arrangement, size labels"
+      "targetProperties": "line arrangement, size labels",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/comparison.waterfall.data.schema.json",
+      "propertiesSchema": "Schemas/comparison.waterfall.properties.schema.json"
     },
     {
       "id": "typography.comparison.type-scale",
       "family": "comparison",
       "phase": "TY01",
-      "status": "planned",
+      "status": "ty01-renderer-candidate",
       "targetData": "ordered role records containing font, size, sample",
-      "targetProperties": "labels, layout, line-height display; never conflate with same-text waterfall"
+      "targetProperties": "labels, layout, line-height display; never conflate with same-text waterfall",
+      "modes": [
+        "shaped"
+      ],
+      "dataSchema": "Schemas/comparison.type-scale.data.schema.json",
+      "propertiesSchema": "Schemas/comparison.type-scale.properties.schema.json"
     },
     {
       "id": "typography.geometry.glyph-anatomy",
       "family": "geometry",
       "phase": "TY03",
-      "status": "r0-scalar-renderer",
+      "status": "ty01-renderer-candidate",
       "targetData": "font; one scalar or explicit glyph selection",
       "targetProperties": "baseline, cap/x-height, ascender/descender, ink box, advance, verified anatomy annotations",
+      "modes": [
+        "scalar"
+      ],
       "dataSchema": "Schemas/geometry.glyph-anatomy.data.schema.json",
       "propertiesSchema": "Schemas/geometry.glyph-anatomy.properties.schema.json"
     },

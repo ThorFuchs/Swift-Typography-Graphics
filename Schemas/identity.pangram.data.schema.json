@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.identity.pangram data",
+  "type": "object",
+  "properties": {
+    "font": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "faceIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        }
+      },
+      "required": [
+        "ref",
+        "sha256",
+        "faceIndex"
+      ],
+      "additionalProperties": false
+    },
+    "sample": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,32}$"
+            },
+            "script": {
+              "enum": [
+                "Latn",
+                "Grek"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "preset"
+            },
+            "value": {
+              "enum": [
+                "sample.pangram.en",
+                "sample.pangram.de",
+                "sample.mixed-case",
+                "sample.confusables",
+                "sample.financial",
+                "sample.greek",
+                "sample.math-inline",
+                "sample.kerning"
+              ]
+            },
+            "language": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9-]{1,32}$"
+            },
+            "script": {
+              "enum": [
+                "Latn",
+                "Grek"
+              ]
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "font"
+  ],
+  "additionalProperties": false
+}

@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 from fontTools.ttLib import TTFont
+from fontTools import __version__ as fonttools_version
+from shape_runs import HarfBuzz, resolve
 from fontTools.pens.basePen import BasePen
 from fontTools.pens.boundsPen import BoundsPen
 
@@ -33,10 +35,10 @@ def codepoint(s):
     if n > 0x10ffff or 0xd800 <= n <= 0xdfff or f"U+{n:04X}" != s: raise ValueError(f"Invalid scalar {s}")
     return n
 
-def extract(path, digest, ref, face, scalars):
+def extract(path, digest, ref, face, scalars, samples=()):
     if not re.fullmatch("[0-9a-f]{64}", digest): raise ValueError("Expected lowercase SHA-256")
     if len(ref.encode()) not in range(1, 121) or not 0 <= face <= 65535: raise ValueError("Invalid identity")
-    if not 1 <= len(scalars) <= 512 or len(set(scalars)) != len(scalars): raise ValueError("Invalid scalar list")
+    if not 0 <= len(scalars) <= 512 or len(set(scalars)) != len(scalars): raise ValueError("Invalid scalar list")
     if path.stat().st_size > 64_000_000: raise ValueError("Font exceeds 64 MB")
     blob = path.read_bytes()
     if len(blob) > 64_000_000 or hashlib.sha256(blob).hexdigest() != digest: raise ValueError("Font SHA-256 mismatch or size limit")
@@ -66,6 +68,25 @@ def extract(path, digest, ref, face, scalars):
             if len(pen.commands) > 8192 or total > 100_000: raise ValueError("Outline budget exceeded")
             glyphs.append({"scalar": scalar, "glyphID": font.getGlyphID(name), "advance": float(g.width),
                            "bounds": bounds, "outline": pen.commands})
+        runs = []
+        if samples:
+            if len(samples) > 32: raise ValueError("Too many shaping samples")
+            hb = HarfBuzz()
+            order = font.getGlyphOrder()
+            for sample in samples:
+                key = resolve(sample)
+                if any(run["key"] == key for run in runs): continue
+                positioned = hb.shape(blob, face, font["head"].unitsPerEm, key)
+                for positioned_glyph in positioned:
+                    g = gs[order[positioned_glyph["glyphID"]]]
+                    pen, bp = OutlinePen(gs), BoundsPen(gs)
+                    g.draw(pen); g.draw(bp)
+                    bounds = None if bp.bounds is None else dict(zip(("minX","minY","maxX","maxY"),map(float,bp.bounds)))
+                    total += len(pen.commands)
+                    if len(pen.commands) > 8192 or total > 100_000: raise ValueError("Shaped outline budget exceeded")
+                    positioned_glyph.update(bounds=bounds, outline=pen.commands)
+                runs.append({"key":key,"backend":f"HarfBuzz {hb.version} / FontTools {fonttools_version}",
+                             "glyphs":positioned})
         os2 = font.get("OS/2")
         # R0 uses one explicit source for all vertical metrics (hhea); no inferred x/H measurements.
         hhea = font["hhea"]
@@ -77,6 +98,9 @@ def extract(path, digest, ref, face, scalars):
         for key, attr in (("xHeight","sxHeight"),("capHeight","sCapHeight")):
             value = getattr(os2, attr, 0)
             if value > 0: data[key] = value
+        if runs:
+            data["version"] = 2
+            data["shapedRuns"] = runs
         return data
 
 def main():
@@ -85,10 +109,12 @@ def main():
     parser.add_argument("--sha256", required=True, help="Expected source hash from trusted lock")
     parser.add_argument("--ref", required=True)
     parser.add_argument("--face", type=int, default=0)
-    parser.add_argument("--scalars", nargs="+", required=True)
+    parser.add_argument("--scalars", nargs="*", default=[])
+    parser.add_argument("--sample-json", type=Path, help="JSON array of declared text/preset samples")
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args()
-    data = extract(a.font, a.sha256, a.ref, a.face, a.scalars)
+    samples = json.loads(a.sample_json.read_text()) if a.sample_json else []
+    data = extract(a.font, a.sha256, a.ref, a.face, a.scalars, samples)
     with a.output.open("x", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, allow_nan=False, indent=2)
         f.write("\n")

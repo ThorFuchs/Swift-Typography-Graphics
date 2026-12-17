@@ -1,56 +1,111 @@
 # Swift-Typography-Graphics
 
-Static, declarative typography specimens for the Swift Graphics ecosystem: type cards, character atlases, font comparisons, glyph anatomy, and eventually shaping and variable-font studies. The font itself is the subject of the visualization.
+Static declarative typography specimens for the Swift Graphics ecosystem:
+type cards, character atlases, font comparisons and glyph anatomy. The font
+itself is the subject of the visualization.
 
-**TY-R0 — source candidate, not a released or qualified package.** 25 profiles registered in six semantic families. The initial renderer implements six bounded, independent-scalar outline specimens. It does not claim general text shaping, full TY01 completion, or production font admission.
+**TY01 Powerwave — source candidate, not a released package.** All nine
+Identity and Comparison profiles plus the two early R0 Repertoire/Geometry
+profiles are implemented at the bounded monochrome proof scope.
 
-| R0 profile | Output |
+| Profile | Projection |
 |---|---|
-| `typography.identity.font-card` | Hero glyphs with font family/style |
-| `typography.identity.alphabet` | Latin uppercase/lowercase proof |
-| `typography.identity.numerals` | Digit inventory |
-| `typography.repertoire.glyph-grid` | Explicit scalar rows, including missing/empty/uninspected states |
-| `typography.comparison.family-grid` | Same scalars across font faces at equal em |
-| `typography.geometry.glyph-anatomy` | Actual ink bounds, baseline, advance and available vertical metrics |
+| `identity.font-card` | Hero glyphs or shaped sample |
+| `identity.alphabet` | Latin character inventory |
+| `identity.pangram` | English/German or custom LTR sample |
+| `identity.numerals` | Digits and custom scalar inventory |
+| `comparison.family-grid` | Same scalars or text at equal em |
+| `comparison.face-grid` | Common family, exact face list |
+| `comparison.superfamily` | Explicit group and member list |
+| `comparison.waterfall` | Fixed sample at increasing px sizes |
+| `comparison.type-scale` | Ordered roles, faces, sizes and line heights |
+| `repertoire.glyph-grid` | Unicode scalar grid and missing states |
+| `geometry.glyph-anatomy` | Actual ink bounds, baseline and glyph metrics |
 
-All other 19 profiles are planned and fail closed at the renderer. The exact R0 JSON request surface is narrower than the target architecture: an exact font source hash and face index, direct Unicode scalar mapping, fixed default font instance, bounded canvas and monochrome outlines. No implicit font fallback, synthetic bold/italic, arbitrary SVG injection, automatic shaping or runtime font downloading.
-
-## Design
+14 further profiles remain planned, and fail closed at the renderer. The
+existing six R0 scalar modes remain supported.
 
 - [TY-R0 architecture and 25-profile plan](Design/TY-R0.md)
+- [TY01 implementation and qualification](Design/TY01-Powerwave.md)
 - [Machine-readable profile registry](Catalog/profiles.json)
-- [R0 request schema (JSON Schema 2020-12)](Schemas/request.schema.json)
-- [Implementation and qualification](Design/TY-R0-Implementation.md)
+- [Request schema (JSON Schema 2020-12)](Schemas/request.schema.json)
+- [Sample preset library](Catalog/sample-presets.json)
 
-Swift 6.4; minimum macOS 15 and iOS 18. Linux is a primary target. WASI remains a capability gate. The source-only Swift package has no external runtime dependencies. The eventual shared font resolver and style bridge belong to [Swift-Graphics-Design](https://github.com/ThorFuchs/Swift-Graphics-Design); its current font metadata is not yet a qualified binary catalogue. This package does not duplicate its fonts.
+Swift 6.4; minimum macOS 15 and iOS 18. Linux is a primary target. WASI is
+a separate capability gate. Original font resources and style semantics
+belong to [Swift-Graphics-Design](https://github.com/ThorFuchs/Swift-Graphics-Design);
+this package does not duplicate its fonts.
 
-## Try a real outline study
+## Render a real specimen
 
-Use externally obtained, licensed font files and their independently trusted SHA-256 values. The host-only Python helper extracts bounded monochrome outline snapshots from the exact files. These are not font binaries and are not themselves a cryptographic attestation by a trusted producer; production admission is a separate gate.
+Host preparation requires Python dependencies in `Tools/requirements.txt`
+and an installed HarfBuzz shared library (e.g. `libharfbuzz0b` on Ubuntu,
+`brew install harfbuzz` on macOS; set `TYPOGRAPHY_HARFBUZZ_LIBRARY` to an
+explicit library path if discovery fails). It uses exact source hashes and
+FontTools to construct typed output contours. No automatic font installation.
+
+1. Declare the specimen in JSON against `Schemas/request.schema.json`.
+2. Provide an explicit font file manifest (JSON array, each element contains
+   `identity` = the same `ref`, `sha256`, `faceIndex` as in the request,
+   and `path` = relative to the manifest or absolute local font path).
+3. Generate snapshots and render through the Swift executable:
 
 ```sh
 python3 -m pip install -r Tools/requirements.txt
-python3 Tools/make_study.py --out /tmp/ty-study \
-  --first /path/to/first.ttf --first-sha EXPECTED_SHA256 --first-ref sans.default \
-  --second /path/to/second.ttf --second-sha EXPECTED_SHA256 --second-ref serif.classical
 swift test
-bash Tools/render_study.sh /tmp/ty-study
+python3 Tools/prepare_request.py request.json font-files.json \
+  --out /tmp/ty-specimen --native
 ```
 
-Per-profile JSON requests, source manifest identities and generated SVGs live in that study directory. Font glyphs are drawn as actual SVG paths from the explicit snapshot, not as browser-selected fonts. Label typography uses an unpinned generic sans-serif in R0; it is not part of the specimen measurement and does not qualify as a deterministic cross-platform design-token render.
+Without `--native`, the preparation stage is independent of Swift.
+The resulting SVG contains actual outlines and positioned glyphs rather
+than platform-selected specimen text. The Swift renderer is dependency-free.
+
+## Generate all 11 specimens from real fonts
+
+Use two distinct fonts and a real second cut of the first family.
+Obtain expected SHA-256 values independently from trusted source locks.
+
+```sh
+python3 Tools/make_ty01_study.py --out /tmp/ty-study \
+  --first /path/to/regular.ttf --first-sha EXPECTED_SHA256 --first-ref sans.default \
+  --cut /path/to/bold.ttf --cut-sha EXPECTED_SHA256 --cut-ref sans.bold \
+  --second /path/to/serif.ttf --second-sha EXPECTED_SHA256 --second-ref serif.classical \
+  --group "Declared superfamily"
+bash Tools/render_ty01_study.sh /tmp/ty-study
+```
+
+The superfamily membership is caller-attested in this wave. Do not assign
+unrelated families to an asserted superfamily. The controlled CI study uses
+DejaVu Sans, Sans Bold and Serif, which are engineering test inputs and not
+production font-admission results.
 
 ```swift
 import TypographyGraphics
 import Foundation
 
 let request = try SpecimenRequest.decodeJSON(requestJSON)
-let snapshot = try JSONDecoder().decode(FontSnapshot.self, from: snapshotJSON)
-let provider = try SnapshotFontProvider([snapshot])
+let snapshots = try snapshotJSONs.map { try JSONDecoder().decode(FontSnapshot.self, from: $0) }
+let provider = try SnapshotFontProvider(snapshots)
 let svg = try TypographyRenderer(provider: provider).render(request)
 ```
 
-See [examples](Examples/README.md) for precise request shapes and limits.
+See [examples](Examples/README.md) for request shape. The runtime validates
+typed geometry and exact snapshot identity; the trusted host provider performs
+font parsing and shaping. This is not yet a native runtime font loader.
+Current shapes are explicit Western/Greek horizontal LTR, default features,
+default instance, mono outlines; color glyphs and missing glyphs fail closed.
+Header and metadata labels remain generic sans-serif editorial placeholders,
+not shared design-token-qualified text.
+
+## Qualify
+
+Run `Tools/qualify_ty01.py FIRST.ttf CUT.ttf SECOND.ttf --out NEW_DIR --native`
+on a Swift 6.4-qualified host. Local host evidence is in the TY01 ledger;
+the Linux CI workflow runs the native tests and renders all 11 SVGs.
 
 ## License
 
-Apache-2.0 for original code and documentation. No third-party font programs or generated outline snapshots are distributed by this baseline; font licensing and provenance remain the responsibility of the resource provider.
+Apache-2.0 for original code and documentation. No third-party font programs
+or derived outline snapshots distributed in this baseline. Font licensing,
+source lock and admission remain the resource provider's responsibility.

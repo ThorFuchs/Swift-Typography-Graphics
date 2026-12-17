@@ -1,16 +1,22 @@
 import Foundation
 
-/// R0 renderer: static monochrome outline specimens from explicit snapshots.
-/// It does not shape text, interpret variable coordinates or substitute missing fonts.
+/// Static monochrome outline specimens. TY01 adds explicit provider-shaped runs;
+/// the renderer itself never shapes text, synthesizes a face or substitutes fonts.
 public struct TypographyRenderer: Sendable {
     private let provider: any FontOutlineProvider
     public init(provider: any FontOutlineProvider) { self.provider = provider }
 
     public func render(_ request: SpecimenRequest) throws -> String {
-        guard request.profile.hasR0Renderer else {
+        guard request.profile.hasTY01Renderer else {
             throw TypographyError.profileNotImplemented(request.profile)
         }
         let p = request.properties
+        if !request.profile.hasR0Renderer || request.data.sample != nil {
+            return try shapedSpecimen(request)
+        }
+        guard request.data.sizes == nil, request.data.roles == nil, request.data.superfamily == nil else {
+            throw TypographyError.invalidRequest("Unexpected R0 scalar profile data.")
+        }
         let em = p.emSize ?? (request.profile == .glyphAnatomy ? 300 : 76)
         guard em.isFinite, (16...512).contains(em),
               (p.columns.map { (1...16).contains($0) } ?? true) else {
@@ -23,6 +29,9 @@ public struct TypographyRenderer: Sendable {
                 throw TypographyError.invalidRequest("family-grid requires 2...8 fonts and 1...16 scalars.")
             }
             try checkScalars(scalars)
+            for (i, ref) in refs.enumerated() {
+                guard !refs.prefix(i).contains(ref) else { throw TypographyError.invalidRequest("Duplicate comparison face.") }
+            }
             let fonts = try refs.map { try resolve($0) }
             return try grid(fonts: fonts, scalars: scalars, columns: scalars.count,
                             em: em, showCodes: p.showCodepoints ?? true,
@@ -112,7 +121,7 @@ public struct TypographyRenderer: Sendable {
         let width = max(360, 48 + nameWidth + cw * Double(columns))
         let height = 100 + ch * Double(rows)
         try checkCanvas(width, height)
-        var body = SVG.label(24, 34, title, size: 20)
+        var body = SVG.boundedLabel(24, 34, title, size: 20, maxWidth: width - 48)
         body += SVG.label(24, 56, "Independent scalar outlines • no shaping • em \(SVG.n(em)) px", size: 12, color: "#526473")
         for (i, cell) in cells.enumerated() {
             let row = i / columns, column = i % columns
@@ -121,7 +130,7 @@ public struct TypographyRenderer: Sendable {
             let origin = x + 18 - left
             let baseline = y + 12 + top
             if separateRows && column == 0 {
-                body += SVG.label(24, baseline, cell.font.family + " / " + cell.font.style, size: 12)
+                body += SVG.boundedLabel(24, baseline, cell.font.family + " / " + cell.font.style, size: 12, maxWidth: nameWidth - 12)
             }
             body += SVG.rect(x + 2, y + 2, cw - 4, ch - 4, fill: "#f2f4f2", stroke: "#d8dfdf")
             body += SVG.line(x + 12, baseline, x + cw - 12, baseline, color: "#c5d2d1")
@@ -158,7 +167,7 @@ public struct TypographyRenderer: Sendable {
         let ox = 56 - loX * s, baseline = 90 + hiY * s
         let right = width - 190
         let title = font.family + " / glyph anatomy" + (showCode ? " / " + scalar : "")
-        var body = SVG.label(24, 34, title, size: 20)
+        var body = SVG.boundedLabel(24, 34, title, size: 20, maxWidth: width - 48)
         body += SVG.label(24, 56, "Font units • UPM \(font.unitsPerEm) • glyph ID \(glyph.glyphID)", size: 12, color: "#526473")
         var guides: [(String, Double)] = [("ascender", font.ascender), ("baseline", 0), ("descender", font.descender)]
         if let cap = font.capHeight { guides.append(("cap height", cap)) }
@@ -217,6 +226,11 @@ private enum SVG {
     static func label(_ x: Double, _ y: Double, _ value: String, size: Int, color: String = "#192e3d") -> String {
         "<text x=\"\(n(x))\" y=\"\(n(y))\" font-family=\"sans-serif\" font-size=\"\(size)\" fill=\"\(color)\">\(escape(value))</text>"
     }
+    static func boundedLabel(_ x: Double, _ y: Double, _ value: String, size: Int, maxWidth: Double, color: String = "#192e3d") -> String {
+        let limit = max(1, Int(maxWidth / (Double(size) * 0.75)))
+        let fitted = value.count > limit ? String(value.prefix(max(0, limit - 1))) + "…" : value
+        return label(x, y, fitted, size: size, color: color)
+    }
     static func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, fill: String, stroke: String) -> String {
         "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"\(fill)\" stroke=\"\(stroke)\"/>"
     }
@@ -237,5 +251,173 @@ private enum SVG {
         }.joined(separator: " ")
         // Keep full scale precision; small per-em ratios must not be rounded to 3 digits.
         return "<path d=\"\(d)\" transform=\"translate(\(n(x)) \(n(y))) scale(\(scale) \(-scale))\" fill=\"#192e3d\" fill-rule=\"nonzero\"/>"
+    }
+}
+
+extension TypographyRenderer {
+    private struct ShapedRow {
+        let font: FontSnapshot
+        let run: ShapedRun
+        let em: Double
+        let label: String
+        let lineHeight: Double?
+
+        /// Bounds in output pixels, in a y-up coordinate system; include the
+        /// complete pen advance, ink overhangs and declared vertical metrics.
+        func extent() -> (left: Double, right: Double, top: Double, bottom: Double) {
+            let scale = em / Double(font.unitsPerEm)
+            var cursor = 0.0
+            var left = 0.0, right = 0.0
+            var top = max(0, font.ascender * scale)
+            var bottom = min(0, font.descender * scale)
+            for glyph in run.glyphs {
+                if let b = glyph.bounds {
+                    left = min(left, (cursor + glyph.xOffset + b.minX) * scale)
+                    right = max(right, (cursor + glyph.xOffset + b.maxX) * scale)
+                    top = max(top, (glyph.yOffset + b.maxY) * scale)
+                    bottom = min(bottom, (glyph.yOffset + b.minY) * scale)
+                }
+                cursor += glyph.xAdvance
+                left = min(left, cursor * scale)
+                right = max(right, cursor * scale)
+            }
+            if let lineHeight, lineHeight > top - bottom {
+                let extra = (lineHeight - (top - bottom)) / 2
+                top += extra; bottom -= extra
+            }
+            return (left, right, top, bottom)
+        }
+    }
+
+    private func shapedSpecimen(_ request: SpecimenRequest) throws -> String {
+        let d = request.data, p = request.properties
+        guard d.scalars == nil, d.glyph == nil, p.columns == nil, p.showCodepoints == nil else {
+            throw TypographyError.invalidRequest("Shaped specimens do not take scalar-cell properties.")
+        }
+        let em = p.emSize ?? 68
+        func validSize(_ n: Double) -> Bool { n.isFinite && (16...512).contains(n) }
+        guard validSize(em) else { throw TypographyError.invalidRequest("emSize 16...512 px.") }
+        func oneFont() throws -> FontSnapshot {
+            guard d.fonts == nil, let ref = d.font, d.roles == nil, d.superfamily == nil else {
+                throw TypographyError.invalidRequest("Expected one exact font.")
+            }
+            return try resolve(ref)
+        }
+        func sampleOr(_ preset: String) throws -> ShapingKey {
+            try (d.sample ?? TextSample(kind: .preset, value: preset)).resolved()
+        }
+        func row(_ font: FontSnapshot, _ key: ShapingKey, _ size: Double,
+                 _ name: String, _ lineHeight: Double? = nil) throws -> ShapedRow {
+            guard validSize(size),
+                  lineHeight.map({ $0.isFinite && $0 >= size && $0 <= 1024 }) ?? true else {
+                throw TypographyError.invalidRequest("Invalid type size or line height.")
+            }
+            guard let run = font.shapedRuns?.first(where: { $0.key.matches(key) }),
+                  run.glyphs.contains(where: { !$0.outline.isEmpty }) else {
+                throw TypographyError.shapedRunUnavailable(font.identity.ref + " / " + key.text)
+            }
+            return ShapedRow(font: font, run: run, em: size, label: name, lineHeight: lineHeight)
+        }
+        let rows: [ShapedRow]
+        let title: String
+        switch request.profile {
+        case .pangram, .fontCard:
+            guard d.sizes == nil else { throw TypographyError.invalidRequest("Unexpected size series.") }
+            let font = try oneFont()
+            let key = try sampleOr(request.profile == .pangram ? "sample.pangram.en" : "sample.mixed-case")
+            rows = [try row(font, key, em, font.family + " / " + font.style)]
+            title = request.profile == .pangram ? "Pangram" : "Font card"
+        case .familyGrid, .faceGrid, .superfamily:
+            guard d.font == nil, d.roles == nil, d.sizes == nil,
+                  let refs = d.fonts, (2...8).contains(refs.count),
+                  d.sample != nil else {
+                throw TypographyError.invalidRequest("Comparison requires 2...8 faces and one sample.")
+            }
+            for (i, ref) in refs.enumerated() {
+                guard !refs.prefix(i).contains(ref) else {
+                    throw TypographyError.invalidRequest("Duplicate comparison face.")
+                }
+            }
+            let fonts = try refs.map { try resolve($0) }
+            if request.profile == .faceGrid {
+                guard fonts.allSatisfy({ $0.family == fonts[0].family }) else {
+                    throw TypographyError.invalidRequest("face-grid requires a common font family.")
+                }
+            }
+            if request.profile == .superfamily {
+                guard let group = d.superfamily, !group.isEmpty, group.utf8.count <= 120 else {
+                    throw TypographyError.invalidRequest("superfamily requires an explicit group label.")
+                }
+                title = "Superfamily / " + group
+            } else {
+                guard d.superfamily == nil else { throw TypographyError.invalidRequest("Unexpected group.") }
+                title = request.profile == .faceGrid ? "Face comparison — equal em" : "Family comparison — equal em"
+            }
+            let key = try sampleOr("sample.mixed-case")
+            rows = try fonts.map { try row($0, key, em, $0.family + " / " + $0.style) }
+        case .waterfall:
+            guard p.emSize == nil, let sizes = d.sizes, (2...12).contains(sizes.count),
+                  sizes.allSatisfy(validSize),
+                  zip(sizes, sizes.dropFirst()).allSatisfy({ $0.0 < $0.1 }) else {
+                throw TypographyError.invalidRequest("waterfall requires 2...12 strictly increasing px sizes.")
+            }
+            let font = try oneFont(), key = try sampleOr("sample.pangram.en")
+            rows = try sizes.map { try row(font, key, $0, SVG.n($0) + " px") }
+            title = "Waterfall / " + font.family
+        case .typeScale:
+            guard p.emSize == nil, d.font == nil, d.fonts == nil, d.sample == nil,
+                  d.sizes == nil, d.superfamily == nil, let roles = d.roles,
+                  (1...12).contains(roles.count), Set(roles.map(\.role)).count == roles.count,
+                  roles.allSatisfy({ !$0.role.isEmpty && $0.role.utf8.count <= 60 }) else {
+                throw TypographyError.invalidRequest("type-scale requires 1...12 distinct roles.")
+            }
+            rows = try roles.map { role in
+                let font = try resolve(role.font)
+                let key = try role.sample.resolved()
+                return try row(font, key, role.size, role.role + " / " + font.family, role.lineHeight)
+            }
+            title = "Type scale"
+        default:
+            throw TypographyError.invalidRequest("Profile does not accept a shaped sample.")
+        }
+        return try renderRows(rows, title: title)
+    }
+
+    private func renderRows(_ rows: [ShapedRow], title: String) throws -> String {
+        var segments = 0
+        for row in rows {
+            for glyph in row.run.glyphs {
+                segments += glyph.outline.count
+                guard segments <= 100_000 else { throw TypographyError.resourceLimit("Rendered run outlines") }
+            }
+        }
+        let extents = rows.map { $0.extent() }
+        let sampleWidth = extents.map { $0.right - $0.left }.max() ?? 0
+        let width = max(520, sampleWidth + 64)
+        let height = 88 + extents.reduce(0) { $0 + $1.top - $1.bottom + 58 }
+        try checkCanvas(width, height)
+        var body = SVG.boundedLabel(24, 34, title, size: 22, maxWidth: width - 48)
+        body += SVG.label(24, 56, "Positioned glyph outlines • exact source face • unscaled label text", size: 12, color: "#526473")
+        var y = 74.0
+        for (row, extent) in zip(rows, extents) {
+            let base = y + 34 + extent.top
+            let origin = 32 - extent.left
+            let scale = row.em / Double(row.font.unitsPerEm)
+            var cursor = 0.0
+            let label = row.label + " / " + SVG.n(row.em) + " px"
+                + (row.lineHeight.map { " / line " + SVG.n($0) + " px" } ?? "")
+            body += SVG.boundedLabel(24, y + 17, label, size: 13, maxWidth: width - 48, color: "#526473")
+            body += SVG.line(24, base, width - 24, base, color: "#c5d2d1")
+            for glyph in row.run.glyphs {
+                if !glyph.outline.isEmpty {
+                    body += SVG.path(glyph.outline, x: origin + (cursor + glyph.xOffset) * scale,
+                                     y: base - glyph.yOffset * scale, scale: scale)
+                }
+                cursor += glyph.xAdvance
+            }
+            y += extent.top - extent.bottom + 58
+            body += SVG.line(24, y - 6, width - 24, y - 6, color: "#d8dfdf")
+        }
+        return SVG.document(width, height, title: title, body: body)
     }
 }
