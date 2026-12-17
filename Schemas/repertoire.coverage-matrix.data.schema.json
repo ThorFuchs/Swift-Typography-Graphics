@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.repertoire.coverage-matrix data",
+  "type": "object",
+  "properties": {
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "faceIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "ref",
+          "sha256",
+          "faceIndex"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "basic-latin",
+          "latin-1-supplement",
+          "latin-extended-a",
+          "latin-extended-b",
+          "combining-diacritical-marks",
+          "greek-and-coptic",
+          "latin-extended-additional",
+          "greek-extended",
+          "general-punctuation",
+          "superscripts-and-subscripts",
+          "currency-symbols",
+          "letterlike-symbols",
+          "number-forms",
+          "arrows",
+          "mathematical-operators",
+          "miscellaneous-technical",
+          "box-drawing",
+          "block-elements",
+          "geometric-shapes",
+          "miscellaneous-symbols",
+          "dingbats",
+          "supplemental-arrows-a",
+          "supplemental-mathematical-operators",
+          "geometric-shapes-extended"
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 24,
+      "uniqueItems": true
+    },
+    "unicodeVersion": {
+      "const": "15.0.0"
+    }
+  },
+  "required": [
+    "fonts",
+    "blocks",
+    "unicodeVersion"
+  ],
+  "additionalProperties": false
+}

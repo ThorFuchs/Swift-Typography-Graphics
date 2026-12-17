@@ -8,22 +8,40 @@ from extract_outline_snapshot import extract
 from make_study import write
 from shape_runs import resolve
 ROOT=Path(__file__).resolve().parents[1]
+UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
+BLOCKS={b["id"]:b for b in UCD["blocks"]}
+def page_scalars(block,page=1,rows=8):
+    b=BLOCKS[block]; first=b["first"]+(page-1)*rows*16
+    if first>b["last"]:raise ValueError("Atlas page does not exist")
+    last=min(b["last"],first+rows*16-1)
+    return [f"U+{cp:04X}" for lo,hi in b["eligible"] for cp in range(max(first,lo),min(last,hi)+1)]
+
 def identity(ref):return (ref["ref"],ref["sha256"],ref["faceIndex"])
 def preset(value):return {"kind":"preset","value":value}
 def needed(request):
     d=request["data"]; profile=request["profile"]
     jobs={}
-    def add(ref,scalars=(),samples=()):
-        job=jobs.setdefault(identity(ref),{"ref":ref,"scalars":[],"samples":[]})
+    def add(ref,scalars=(),samples=(),blocks=()):
+        job=jobs.setdefault(identity(ref),{"ref":ref,"scalars":[],"samples":[],"blocks":[]})
         for scalar in scalars:
             if scalar not in job["scalars"]:job["scalars"].append(scalar)
+        for block in blocks:
+            if block not in job["blocks"]:job["blocks"].append(block)
         for sample in samples:
             if not any(resolve(sample)==resolve(s) for s in job["samples"]):job["samples"].append(sample)
     if profile=="typography.comparison.type-scale":
         for role in d["roles"]:add(role["font"],samples=[role["sample"]])
+    elif profile=="typography.repertoire.unicode-block":
+        p=request["properties"];add(d["font"],scalars=page_scalars(d["block"],p.get("page",1),p.get("rowsPerPage",8)))
+    elif profile=="typography.repertoire.coverage-matrix":
+        for ref in d["fonts"]:add(ref,blocks=d["blocks"])
+    elif profile=="typography.geometry.proportions":
+        for ref in d["fonts"]:add(ref,scalars=[d["glyph"]])
+    elif profile=="typography.repertoire.glyph-grid" and "probe" in d:
+        add(d["font"],scalars=UCD["probes"][d["probe"]])
     elif "fonts" in d:
         for ref in d["fonts"]:add(ref,scalars=d.get("scalars",[]),samples=[d["sample"]] if "sample" in d else [])
-    elif profile=="typography.geometry.glyph-anatomy":add(d["font"],scalars=[d["glyph"]])
+    elif profile in ("typography.geometry.glyph-anatomy","typography.geometry.outline-points"):add(d["font"],scalars=[d["glyph"]])
     elif profile in ("typography.identity.pangram","typography.comparison.waterfall") or "sample" in d:
         add(d["font"],samples=[d.get("sample",preset("sample.pangram.en"))])
     else:
@@ -48,7 +66,7 @@ def prepare(request_path,manifest_path,out,native=False):
     if missing:raise ValueError("Missing exact font source identities: "+str(missing))
     snapshots=[]
     for k,j in jobs.items():
-        snapshots.append(extract(sources[k],k[1],k[0],k[2],j["scalars"],j["samples"]))
+        snapshots.append(extract(sources[k],k[1],k[0],k[2],j["scalars"],j["samples"],j["blocks"]))
     out.mkdir(parents=True,exist_ok=False)
     write(out/"request.json",request)
     paths=[]

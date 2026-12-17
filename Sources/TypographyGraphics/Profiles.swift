@@ -50,6 +50,9 @@ public enum SpecimenProfile: String, Codable, Sendable, CaseIterable {
     public var hasTY01Renderer: Bool {
         hasR0Renderer || [.pangram, .faceGrid, .superfamily, .waterfall, .typeScale].contains(self)
     }
+    public var hasTY02Renderer: Bool {
+        hasTY01Renderer || [.unicodeBlock, .coverageMatrix, .outlinePoints, .proportions].contains(self)
+    }
 
 }
 
@@ -167,11 +170,17 @@ public struct SpecimenData: Codable, Sendable {
     public let sizes: [Double]?
     public let roles: [TypeRole]?
     public let superfamily: String?
+    public let block: String?
+    public let blocks: [String]?
+    public let unicodeVersion: String?
+    public let probe: String?
     public init(font: FontReference? = nil, fonts: [FontReference]? = nil,
                 scalars: [String]? = nil, glyph: String? = nil, sample: TextSample? = nil,
-                sizes: [Double]? = nil, roles: [TypeRole]? = nil, superfamily: String? = nil) {
+                sizes: [Double]? = nil, roles: [TypeRole]? = nil, superfamily: String? = nil,
+                block: String? = nil, blocks: [String]? = nil, unicodeVersion: String? = nil, probe: String? = nil) {
         self.font = font; self.fonts = fonts; self.scalars = scalars; self.glyph = glyph
         self.sample = sample; self.sizes = sizes; self.roles = roles; self.superfamily = superfamily
+        self.block = block; self.blocks = blocks; self.unicodeVersion = unicodeVersion; self.probe = probe
     }
 }
 
@@ -179,8 +188,15 @@ public struct SpecimenProperties: Codable, Sendable {
     public let columns: Int?
     public let emSize: Double?
     public let showCodepoints: Bool?
-    public init(columns: Int? = nil, emSize: Double? = nil, showCodepoints: Bool? = nil) {
+    public let page: Int?
+    public let rowsPerPage: Int?
+    public let normalization: ProportionNormalization?
+    public let showHandles: Bool?
+    public init(columns: Int? = nil, emSize: Double? = nil, showCodepoints: Bool? = nil,
+                page: Int? = nil, rowsPerPage: Int? = nil, normalization: ProportionNormalization? = nil,
+                showHandles: Bool? = nil) {
         self.columns = columns; self.emSize = emSize; self.showCodepoints = showCodepoints
+        self.page = page; self.rowsPerPage = rowsPerPage; self.normalization = normalization; self.showHandles = showHandles
     }
 }
 
@@ -227,8 +243,8 @@ extension SpecimenRequest {
             return obj
         }
         let root = try object(value, allowed: ["profile", "data", "properties"])
-        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily"])
-        _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints"])
+        let data = try object(root["data"], allowed: ["font", "fonts", "scalars", "glyph", "sample", "sizes", "roles", "superfamily", "block", "blocks", "unicodeVersion", "probe"])
+        _ = try object(root["properties"], allowed: ["columns", "emSize", "showCodepoints", "page", "rowsPerPage", "normalization", "showHandles"])
         if let font = data["font"] { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }
         if let fonts = data["fonts"] as? [Any] {
             for font in fonts { _ = try object(font, allowed: ["ref", "sha256", "faceIndex"]) }

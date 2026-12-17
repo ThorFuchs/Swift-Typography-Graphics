@@ -1,0 +1,49 @@
+name: TY02 qualification
+on:
+  push:
+    branches: [main, "work/ty02-*"]
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Tests/**"
+      - "Tools/**"
+      - "Catalog/**"
+      - "Schemas/**"
+      - ".github/workflows/ty02.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4.3-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain and host proof tools
+        run: |
+          swift --version
+          swift --version | grep -E 'Swift version 6\.4'
+          apt-get update
+          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b fonts-dejavu-core
+          python3 -m venv /tmp/ty02-venv
+          /tmp/ty02-venv/bin/pip install -r Tools/requirements.txt
+      - name: Swift tests
+        run: swift test
+      - name: Native TY02 study and TY01 regression
+        run: |
+          swift build
+          a=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          b=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+          c=/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf
+          /tmp/ty02-venv/bin/python Tools/qualify_ty02.py "$a" "$b" "$c" --out /tmp/ty02-study --native
+          /tmp/ty02-venv/bin/python Tools/qualify_ty01.py "$a" "$b" "$c" --out /tmp/ty01-regression --native
+          mkdir -p /tmp/ty02-evidence/ty02 /tmp/ty02-evidence/ty01-regression
+          cp /tmp/ty02-study/*.svg /tmp/ty02-study/qualification.json /tmp/ty02-evidence/ty02/
+          cp /tmp/ty01-regression/*.svg /tmp/ty01-regression/qualification.json /tmp/ty02-evidence/ty01-regression/
+          cp /usr/share/doc/fonts-dejavu-core/copyright /tmp/ty02-evidence/font-notices.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ty02-native-svg-study
+          path: /tmp/ty02-evidence
+          if-no-files-found: error

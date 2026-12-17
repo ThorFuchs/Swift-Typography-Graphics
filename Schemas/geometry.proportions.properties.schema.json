@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.geometry.proportions properties",
+  "type": "object",
+  "properties": {
+    "emSize": {
+      "type": "number",
+      "minimum": 16,
+      "maximum": 512
+    },
+    "normalization": {
+      "enum": [
+        "equal-em",
+        "ink-height",
+        "cap-height",
+        "x-height"
+      ]
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}

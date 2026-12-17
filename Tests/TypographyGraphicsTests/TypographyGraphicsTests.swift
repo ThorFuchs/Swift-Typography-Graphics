@@ -153,3 +153,97 @@ extension TypographyGraphicsTests {
         XCTAssertFalse(composed.matches(decomposed))
     }
 }
+
+extension TypographyGraphicsTests {
+    private func atlasFont(_ ref: FontReference, block: UnicodeBlock) -> FontSnapshot {
+        let base = makeFont(ref)
+        let glyphs = base.glyphs.filter { g in block.isEligible((try? ScalarCode.parse(g.scalar)) ?? UInt32.max) }
+        return FontSnapshot(version: 3, identity: ref, family: base.family, style: base.style,
+                            unitsPerEm: 1000, ascender: 800, descender: -200, xHeight: 450, capHeight: 700,
+                            inspectedScalars: block.eligibleScalars, glyphs: glyphs,
+                            unicodeVersion: UnicodeRepertoire.version,
+                            blockCoverage: [.init(block: block.id, mapped: glyphs.map(\.scalar))])
+    }
+
+    func testTY02RegistryAndFrozenDenominators() throws {
+        XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY02Renderer).count, 15)
+        XCTAssertEqual(UnicodeRepertoire.blocks.count, 24)
+        XCTAssertEqual(UnicodeRepertoire.version, "15.0.0")
+        let latin = try UnicodeRepertoire.block("basic-latin")
+        XCTAssertEqual(latin.denominator, 95)
+        XCTAssertTrue(latin.isNonprinting(0))
+        XCTAssertTrue(latin.isEligible(32))
+        XCTAssertFalse(latin.isEligible(127))
+        let greek = try UnicodeRepertoire.block("greek-and-coptic")
+        XCTAssertFalse(greek.isEligible(0x378))
+        XCTAssertFalse(greek.isNonprinting(0x378))
+        XCTAssertEqual(try greek.page(2, rows: 4), 0x3B0...0x3EF)
+        XCTAssertEqual(try greek.page(3, rows: 4), 0x3F0...0x3FF)
+        XCTAssertThrowsError(try greek.page(4, rows: 4))
+        XCTAssertThrowsError(try UnicodeRepertoire.block("not-a-block"))
+    }
+
+    func testAtlasAndCoverageFailClosed() throws {
+        let block = try UnicodeRepertoire.block("basic-latin")
+        let font = atlasFont(identity, block: block)
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let d = SpecimenData(font: identity, block: block.id, unicodeVersion: UnicodeRepertoire.version)
+        let request = SpecimenRequest(profile: .unicodeBlock, data: d)
+        let svg = try engine.render(request)
+        XCTAssertEqual(svg, try engine.render(request))
+        XCTAssertEqual(svg.components(separatedBy: "data-codepoint=").count - 1, 128)
+        for state in ["mapped", "empty", "missing", "excluded"] { XCTAssertTrue(svg.contains("data-state=\"\(state)\"")) }
+        XCTAssertTrue(svg.contains("2/95 eligible page positions mapped"))
+        let coverage = try engine.render(.init(profile: .coverageMatrix,
+            data: .init(fonts: [identity], blocks: [block.id], unicodeVersion: UnicodeRepertoire.version)))
+        XCTAssertTrue(coverage.contains("data-mapped=\"2\" data-eligible=\"95\""))
+        XCTAssertTrue(coverage.contains("2.1%"))
+        XCTAssertThrowsError(try engine.render(.init(profile: .coverageMatrix,
+            data: .init(fonts: [identity], blocks: ["arrows"], unicodeVersion: UnicodeRepertoire.version))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .unicodeBlock, data: d, properties: .init(page: 2))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .unicodeBlock, data: .init(font: identity, block: block.id, unicodeVersion: "17.0.0"))))
+        let incomplete = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
+        XCTAssertThrowsError(try incomplete.render(request))
+        XCTAssertThrowsError(try incomplete.render(.init(profile: .glyphGrid, data: .init(font: identity, probe: "astronomy"))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .fontCard, data: .init(font: identity, block: block.id))))
+        XCTAssertThrowsError(try engine.render(.init(profile: .unicodeBlock, data: d, properties: .init(showHandles: true))))
+    }
+
+    func testCoverageSnapshotConsistency() throws {
+        let invalid = FontSnapshot(version: 3, identity: identity, family: "Test", style: "Regular",
+            unitsPerEm: 1000, ascender: 800, descender: -200, inspectedScalars: ["U+0041"],
+            glyphs: [], unicodeVersion: UnicodeRepertoire.version,
+            blockCoverage: [.init(block: "basic-latin", mapped: ["U+0041"])])
+        XCTAssertThrowsError(try invalid.validate())
+        let outOfRange = FontSnapshot(version: 3, identity: identity, family: "Test", style: "Regular",
+            unitsPerEm: 1000, ascender: 800, descender: -200, inspectedScalars: [], glyphs: [],
+            unicodeVersion: UnicodeRepertoire.version, blockCoverage: [.init(block: "basic-latin", mapped: ["U+0000"])])
+        XCTAssertThrowsError(try outOfRange.validate())
+    }
+
+    func testGeometryActualControlsAndProportions() throws {
+        let curve = SnapshotGlyph(scalar: "U+0041", glyphID: 1, advance: 620,
+            bounds: .init(minX: 0, minY: 0, maxX: 600, maxY: 700),
+            outline: [.init(.move, [.init(0,0)]), .init(.quadratic, [.init(300,1400), .init(600,0)]), .init(.close)])
+        let a = FontSnapshot(identity: identity, family: "Curve", style: "Regular", unitsPerEm: 1000,
+            ascender: 800, descender: -200, xHeight: 450, capHeight: 700, inspectedScalars: ["U+0041"], glyphs: [curve])
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([a, makeFont(other)]))
+        let outline = try engine.render(.init(profile: .outlinePoints, data: .init(font: identity, glyph: "U+0041")))
+        XCTAssertTrue(outline.contains("1 control occurrences"))
+        XCTAssertEqual(outline.components(separatedBy: "<circle ").count - 1, 2)
+        XCTAssertEqual(outline.components(separatedBy: "stroke-dasharray=").count - 1, 2)
+        XCTAssertTrue(outline.contains("Q 300.000 1400.000 600.000 0.000"))
+        let without = try engine.render(.init(profile: .outlinePoints, data: .init(font: identity, glyph: "U+0041"), properties: .init(showHandles: false)))
+        XCTAssertFalse(without.contains("stroke-dasharray="))
+        for mode in ProportionNormalization.allCases {
+            let comparison = try engine.render(.init(profile: .proportions,
+                data: .init(fonts: [identity, other], glyph: "U+0041"),
+                properties: .init(emSize: 140, normalization: mode)))
+            XCTAssertTrue(comparison.contains(mode.rawValue))
+            XCTAssertEqual(comparison.components(separatedBy: "<path ").count - 1, 2)
+            if mode == .inkHeight { XCTAssertEqual(comparison.components(separatedBy: "× 140.000 px").count - 1, 2) }
+        }
+        XCTAssertThrowsError(try engine.render(.init(profile: .proportions,
+            data: .init(fonts: [identity, other], glyph: "U+0061"))))
+    }
+}

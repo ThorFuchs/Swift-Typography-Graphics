@@ -109,3 +109,17 @@ the Linux CI workflow runs the native tests and renders all 11 SVGs.
 Apache-2.0 for original code and documentation. No third-party font programs
 or derived outline snapshots distributed in this baseline. Font licensing,
 source lock and admission remain the resource provider's responsibility.
+
+### TY02 — atlas and geometry
+The four TY02 renderers and existing atlas enhancements are documented in
+[TY02 Powerwave](Design/TY02-Powerwave.md). The registry now exposes 15 of 25 source-candidate
+profiles. Use the same exact-file manifest and Tools/prepare_request.py as TY01.
+For example, the data of repertoire.unicode-block accepts font, block
+(e.g. "greek-and-coptic") and unicodeVersion "15.0.0"; properties page and
+rowsPerPage choose the complete hex page. repertoire.coverage-matrix uses fonts,
+blocks and unicodeVersion, and derives exact cmap counts from snapshot v3.
+The [curated Unicode catalogue](Catalog/unicode-repertoire.json) pins its inclusion
+policy and named probes. Host qualification: Tools/qualify_ty02.py FIRST CUT SECOND
+--out NEW_DIRECTORY; add --native after swift build. The TY02 CI artifact includes
+the new 13 SVGs and the 11 TY01 regression specimens. Linux admission awaits CI;
+Apple and WASI remain unqualified.

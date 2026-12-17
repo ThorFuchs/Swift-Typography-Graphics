@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Typography TY01 request",
+  "title": "Typography TY02 request",
   "oneOf": [
     {
       "type": "object",
@@ -559,6 +559,285 @@
               "maximum": 16
             }
           },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.repertoire.glyph-grid"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "probe": {
+              "enum": [
+                "geometric",
+                "status",
+                "astronomy",
+                "inline-math"
+              ]
+            }
+          },
+          "required": [
+            "font",
+            "probe"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            },
+            "showCodepoints": {
+              "type": "boolean"
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.repertoire.unicode-block"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "block": {
+              "enum": [
+                "basic-latin",
+                "latin-1-supplement",
+                "latin-extended-a",
+                "latin-extended-b",
+                "combining-diacritical-marks",
+                "greek-and-coptic",
+                "latin-extended-additional",
+                "greek-extended",
+                "general-punctuation",
+                "superscripts-and-subscripts",
+                "currency-symbols",
+                "letterlike-symbols",
+                "number-forms",
+                "arrows",
+                "mathematical-operators",
+                "miscellaneous-technical",
+                "box-drawing",
+                "block-elements",
+                "geometric-shapes",
+                "miscellaneous-symbols",
+                "dingbats",
+                "supplemental-arrows-a",
+                "supplemental-mathematical-operators",
+                "geometric-shapes-extended"
+              ]
+            },
+            "unicodeVersion": {
+              "const": "15.0.0"
+            }
+          },
+          "required": [
+            "font",
+            "block",
+            "unicodeVersion"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 256
+            },
+            "rowsPerPage": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.repertoire.coverage-matrix"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "fonts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "faceIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                },
+                "required": [
+                  "ref",
+                  "sha256",
+                  "faceIndex"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "blocks": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "basic-latin",
+                  "latin-1-supplement",
+                  "latin-extended-a",
+                  "latin-extended-b",
+                  "combining-diacritical-marks",
+                  "greek-and-coptic",
+                  "latin-extended-additional",
+                  "greek-extended",
+                  "general-punctuation",
+                  "superscripts-and-subscripts",
+                  "currency-symbols",
+                  "letterlike-symbols",
+                  "number-forms",
+                  "arrows",
+                  "mathematical-operators",
+                  "miscellaneous-technical",
+                  "box-drawing",
+                  "block-elements",
+                  "geometric-shapes",
+                  "miscellaneous-symbols",
+                  "dingbats",
+                  "supplemental-arrows-a",
+                  "supplemental-mathematical-operators",
+                  "geometric-shapes-extended"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 24,
+              "uniqueItems": true
+            },
+            "unicodeVersion": {
+              "const": "15.0.0"
+            }
+          },
+          "required": [
+            "fonts",
+            "blocks",
+            "unicodeVersion"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {},
           "required": [],
           "additionalProperties": false
         }
@@ -1400,6 +1679,153 @@
             },
             "showCodepoints": {
               "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.geometry.outline-points"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "font": {
+              "type": "object",
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "faceIndex": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65535
+                }
+              },
+              "required": [
+                "ref",
+                "sha256",
+                "faceIndex"
+              ],
+              "additionalProperties": false
+            },
+            "glyph": {
+              "type": "string",
+              "pattern": "^U\\+(?:[0-9A-C][0-9A-F]{3}|D[0-7][0-9A-F]{2}|[E-F][0-9A-F]{3}|[1-9A-F][0-9A-F]{4}|10[0-9A-F]{4})$"
+            }
+          },
+          "required": [
+            "font",
+            "glyph"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            },
+            "showHandles": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "profile",
+        "data",
+        "properties"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "const": "typography.geometry.proportions"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "fonts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "faceIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                },
+                "required": [
+                  "ref",
+                  "sha256",
+                  "faceIndex"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 2,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "glyph": {
+              "type": "string",
+              "pattern": "^U\\+(?:[0-9A-C][0-9A-F]{3}|D[0-7][0-9A-F]{2}|[E-F][0-9A-F]{3}|[1-9A-F][0-9A-F]{4}|10[0-9A-F]{4})$"
+            }
+          },
+          "required": [
+            "fonts",
+            "glyph"
+          ],
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object",
+          "properties": {
+            "emSize": {
+              "type": "number",
+              "minimum": 16,
+              "maximum": 512
+            },
+            "normalization": {
+              "enum": [
+                "equal-em",
+                "ink-height",
+                "cap-height",
+                "x-height"
+              ]
             }
           },
           "required": [],

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "engine": "typography",
   "qualification": "source-candidate",
   "profiles": [
@@ -73,9 +73,14 @@
       "id": "typography.repertoire.unicode-block",
       "family": "repertoire",
       "phase": "TY02",
-      "status": "planned",
+      "status": "ty02-renderer-candidate",
       "targetData": "font; block ID or scalar range; Unicode version",
-      "targetProperties": "hex axes, status labels, pagination"
+      "targetProperties": "hex axes, status labels, pagination",
+      "modes": [
+        "scalar"
+      ],
+      "dataSchema": "Schemas/repertoire.unicode-block.data.schema.json",
+      "propertiesSchema": "Schemas/repertoire.unicode-block.properties.schema.json"
     },
     {
       "id": "typography.repertoire.emoji-atlas",
@@ -89,9 +94,14 @@
       "id": "typography.repertoire.coverage-matrix",
       "family": "repertoire",
       "phase": "TY02",
-      "status": "planned",
+      "status": "ty02-renderer-candidate",
       "targetData": "fonts; blocks or probes; pinned Unicode version",
-      "targetProperties": "metric count/percent, sorting, missing report; denominator policy fixed"
+      "targetProperties": "metric count/percent, sorting, missing report; denominator policy fixed",
+      "modes": [
+        "cmap"
+      ],
+      "dataSchema": "Schemas/repertoire.coverage-matrix.data.schema.json",
+      "propertiesSchema": "Schemas/repertoire.coverage-matrix.properties.schema.json"
     },
     {
       "id": "typography.comparison.family-grid",
@@ -176,17 +186,27 @@
       "id": "typography.geometry.outline-points",
       "family": "geometry",
       "phase": "TY03",
-      "status": "planned",
+      "status": "ty02-renderer-candidate",
       "targetData": "font; one glyph",
-      "targetProperties": "curves, vertices, handles, optional tangent diagnostics; actual outline"
+      "targetProperties": "curves, vertices, handles, optional tangent diagnostics; actual outline",
+      "modes": [
+        "scalar"
+      ],
+      "dataSchema": "Schemas/geometry.outline-points.data.schema.json",
+      "propertiesSchema": "Schemas/geometry.outline-points.properties.schema.json"
     },
     {
       "id": "typography.geometry.proportions",
       "family": "geometry",
       "phase": "TY03",
-      "status": "planned",
+      "status": "ty02-renderer-candidate",
       "targetData": "fonts; glyph/sample anchors",
-      "targetProperties": "equal-em or matched-height normalization, measured/source metric labels"
+      "targetProperties": "equal-em or matched-height normalization, measured/source metric labels",
+      "modes": [
+        "scalar"
+      ],
+      "dataSchema": "Schemas/geometry.proportions.data.schema.json",
+      "propertiesSchema": "Schemas/geometry.proportions.properties.schema.json"
     },
     {
       "id": "typography.geometry.spacing",

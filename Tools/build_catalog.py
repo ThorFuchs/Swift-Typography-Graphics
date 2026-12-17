@@ -8,7 +8,11 @@ SCALAR = {"identity.font-card", "identity.alphabet", "identity.numerals",
           "repertoire.glyph-grid", "comparison.family-grid", "geometry.glyph-anatomy"}
 SHAPED = {"identity.font-card", "identity.pangram", "comparison.family-grid", "comparison.face-grid",
           "comparison.superfamily", "comparison.waterfall", "comparison.type-scale"}
-IMPLEMENTED = SCALAR | SHAPED
+ATLAS = {"repertoire.unicode-block","repertoire.coverage-matrix","geometry.outline-points","geometry.proportions"}
+IMPLEMENTED = SCALAR | SHAPED | ATLAS
+UCD=json.loads((ROOT/"Catalog/unicode-repertoire.json").read_text())
+block={"enum":[b["id"] for b in UCD["blocks"]]}
+version={"const":UCD["version"]}
 P = r"^U\+(?:[0-9A-C][0-9A-F]{3}|D[0-7][0-9A-F]{2}|[E-F][0-9A-F]{3}|[1-9A-F][0-9A-F]{4}|10[0-9A-F]{4})$"
 scalar = {"type":"string","pattern":P}
 def array(items, minimum, maximum, unique=False):
@@ -43,6 +47,21 @@ def variants(key):
                   ("font","scalars") if key=="repertoire.glyph-grid" else ("font",))
             prop["columns"]={"type":"integer","minimum":1,"maximum":16}
         out.append((d,obj(prop)))
+    if key=="repertoire.glyph-grid":
+        out.append((obj({"font":font,"probe":{"enum":list(UCD["probes"])}},("font","probe")),
+                    obj({"emSize":size,"showCodepoints":{"type":"boolean"},"columns":{"type":"integer","minimum":1,"maximum":16}})))
+    if key=="repertoire.unicode-block":
+        out.append((obj({"font":font,"block":block,"unicodeVersion":version},("font","block","unicodeVersion")),
+                    obj({"emSize":size,"page":{"type":"integer","minimum":1,"maximum":256},
+                         "rowsPerPage":{"type":"integer","minimum":1,"maximum":16}})))
+    if key=="repertoire.coverage-matrix":
+        out.append((obj({"fonts":array(font,1,8,True),"blocks":array(block,1,24,True),"unicodeVersion":version},
+                        ("fonts","blocks","unicodeVersion")),obj({})))
+    if key=="geometry.outline-points":
+        out.append((obj({"font":font,"glyph":scalar},("font","glyph")),obj({"emSize":size,"showHandles":{"type":"boolean"}})))
+    if key=="geometry.proportions":
+        out.append((obj({"fonts":array(font,2,8,True),"glyph":scalar},("fonts","glyph")),
+                    obj({"emSize":size,"normalization":{"enum":["equal-em","ink-height","cap-height","x-height"]}})))
     if key in SHAPED:
         prop=obj({"emSize":size})
         if key in ("identity.font-card","identity.pangram"):
@@ -69,11 +88,11 @@ def output():
         key,data,props,phase=[v.strip() for v in line.strip("|").split("|")]
         profile="typography."+key
         entry={"id":profile,"family":key.split(".")[0],"phase":phase,
-               "status":"ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
+               "status":"ty02-renderer-candidate" if key in ATLAS else "ty01-renderer-candidate" if key in IMPLEMENTED else "planned",
                "targetData":data,"targetProperties":props}
         v=variants(key)
         if v:
-            entry["modes"]=(["scalar"] if key in SCALAR else [])+(["shaped"] if key in SHAPED else [])
+            entry["modes"]=(["scalar"] if key in SCALAR else [])+(["shaped"] if key in SHAPED else [])+(["cmap"] if key=="repertoire.coverage-matrix" else ["scalar"] if key in ATLAS else [])
             for d,pr in v:
                 requests.append(obj({"profile":{"const":profile},"data":d,"properties":pr},("profile","data","properties")))
             for i,name in enumerate(("data","properties")):
@@ -83,10 +102,10 @@ def output():
                 body=v[0][i] if len(v)==1 else {"anyOf":[x[i] for x in v]}
                 files[path]=schema(body,profile+" "+name)
         entries.append(entry)
-    assert len(entries)==25 and len(IMPLEMENTED)==11 and len(requests)==13
-    files["Catalog/profiles.json"]={"version":2,"engine":"typography","qualification":"source-candidate","profiles":entries}
+    assert len(entries)==25 and len(IMPLEMENTED)==15 and len(requests)==18
+    files["Catalog/profiles.json"]={"version":3,"engine":"typography","qualification":"source-candidate","profiles":entries}
     files["Catalog/sample-presets.json"]={"version":1,"samples":{k:{"text":v[0],"language":v[1],"script":v[2]} for k,v in PRESETS.items()}}
-    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY01 request")
+    files["Schemas/request.schema.json"]=schema({"oneOf":requests},"Typography TY02 request")
     return files
 
 if __name__=="__main__":
@@ -96,4 +115,4 @@ if __name__=="__main__":
         content=json.dumps(data,indent=2,ensure_ascii=False)+"\n"
         if a.check:assert target.read_text()==content,f"Out of date: {path}"
         else:target.parent.mkdir(parents=True,exist_ok=True);target.write_text(content)
-    print("25 profiles; 11 renderer candidates; 13 request variants;", "contracts match" if a.check else "catalog generated")
+    print("25 profiles; 15 renderer candidates; 18 request variants;", "contracts match" if a.check else "catalog generated")

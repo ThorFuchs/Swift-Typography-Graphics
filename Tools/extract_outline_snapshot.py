@@ -35,7 +35,7 @@ def codepoint(s):
     if n > 0x10ffff or 0xd800 <= n <= 0xdfff or f"U+{n:04X}" != s: raise ValueError(f"Invalid scalar {s}")
     return n
 
-def extract(path, digest, ref, face, scalars, samples=()):
+def extract(path, digest, ref, face, scalars, samples=(), blocks=()):
     if not re.fullmatch("[0-9a-f]{64}", digest): raise ValueError("Expected lowercase SHA-256")
     if len(ref.encode()) not in range(1, 121) or not 0 <= face <= 65535: raise ValueError("Invalid identity")
     if not 0 <= len(scalars) <= 512 or len(set(scalars)) != len(scalars): raise ValueError("Invalid scalar list")
@@ -101,6 +101,19 @@ def extract(path, digest, ref, face, scalars, samples=()):
         if runs:
             data["version"] = 2
             data["shapedRuns"] = runs
+        if blocks:
+            catalog=json.loads((Path(__file__).resolve().parents[1]/"Catalog/unicode-repertoire.json").read_text())
+            definitions={b["id"]:b for b in catalog["blocks"]}
+            if len(blocks)>len(definitions) or len(set(blocks))!=len(blocks) or not set(blocks)<=set(definitions):
+                raise ValueError("Invalid Unicode block selection")
+            data["version"]=3
+            data["unicodeVersion"]=catalog["version"]
+            data["blockCoverage"]=[]
+            for key in blocks:
+                b=definitions[key]
+                mapped=[f"U+{cp:04X}" for lo,hi in b["eligible"] for cp in range(lo,hi+1)
+                        if cp in cmap and font.getGlyphID(cmap[cp])!=0]
+                data["blockCoverage"].append(dict(block=key,mapped=mapped))
         return data
 
 def main():
@@ -111,10 +124,11 @@ def main():
     parser.add_argument("--face", type=int, default=0)
     parser.add_argument("--scalars", nargs="*", default=[])
     parser.add_argument("--sample-json", type=Path, help="JSON array of declared text/preset samples")
+    parser.add_argument("--blocks", nargs="*", default=[], help="Curated blocks for complete cmap inventory")
     parser.add_argument("--output", type=Path, required=True)
     a = parser.parse_args()
     samples = json.loads(a.sample_json.read_text()) if a.sample_json else []
-    data = extract(a.font, a.sha256, a.ref, a.face, a.scalars, samples)
+    data = extract(a.font, a.sha256, a.ref, a.face, a.scalars, samples, a.blocks)
     with a.output.open("x", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, allow_nan=False, indent=2)
         f.write("\n")

@@ -69,22 +69,27 @@ public struct FontSnapshot: Codable, Sendable {
     public let inspectedScalars: [String]
     public let glyphs: [SnapshotGlyph]
     public let shapedRuns: [ShapedRun]?
+    public let unicodeVersion: String?
+    public let blockCoverage: [BlockCoverage]?
 
     public init(version: Int = 1, identity: FontReference, family: String, style: String,
                 unitsPerEm: Int, ascender: Double, descender: Double,
                 xHeight: Double? = nil, capHeight: Double? = nil,
-                inspectedScalars: [String], glyphs: [SnapshotGlyph], shapedRuns: [ShapedRun]? = nil) {
+                inspectedScalars: [String], glyphs: [SnapshotGlyph], shapedRuns: [ShapedRun]? = nil,
+                unicodeVersion: String? = nil, blockCoverage: [BlockCoverage]? = nil) {
         self.version = version; self.identity = identity; self.family = family
         self.style = style; self.unitsPerEm = unitsPerEm
         self.ascender = ascender; self.descender = descender
         self.xHeight = xHeight; self.capHeight = capHeight
         self.inspectedScalars = inspectedScalars; self.glyphs = glyphs; self.shapedRuns = shapedRuns
+        self.unicodeVersion = unicodeVersion; self.blockCoverage = blockCoverage
     }
 
     public func validate() throws {
         try identity.validate()
-        guard (version == 1 || version == 2),
-              version == 2 || shapedRuns == nil, (16...16384).contains(unitsPerEm),
+        guard (1...3).contains(version),
+              version >= 2 || shapedRuns == nil,
+              (version == 3 ? (unicodeVersion == UnicodeRepertoire.version && blockCoverage != nil) : (unicodeVersion == nil && blockCoverage == nil)), (16...16384).contains(unitsPerEm),
               !family.isEmpty, family.utf8.count <= 256, style.utf8.count <= 256,
               FontPoint(ascender, descender).valid, ascender > descender,
               (xHeight.map { $0.isFinite && $0 > 0 && $0 <= 100_000 } ?? true),
@@ -124,6 +129,22 @@ public struct FontSnapshot: Codable, Sendable {
                 }
             }
             guard !open else { throw TypographyError.invalidSnapshot("Unclosed contour") }
+        }
+        if let blockCoverage {
+            guard !blockCoverage.isEmpty, blockCoverage.count <= UnicodeRepertoire.blocks.count,
+                  Set(blockCoverage.map(\.block)).count == blockCoverage.count else {
+                throw TypographyError.invalidSnapshot("Invalid block inventory.")
+            }
+            for coverage in blockCoverage {
+                try coverage.validate()
+                let block = try UnicodeRepertoire.block(coverage.block)
+                let mapped = Set(coverage.mapped)
+                for code in inspectedScalars {
+                    if block.isEligible(try ScalarCode.parse(code)), mapped.contains(code) != seen.contains(code) {
+                        throw TypographyError.invalidSnapshot("Inconsistent cmap and outline evidence.")
+                    }
+                }
+            }
         }
         let runs = shapedRuns ?? []
         guard runs.count <= 32 else { throw TypographyError.resourceLimit("Shaped runs") }

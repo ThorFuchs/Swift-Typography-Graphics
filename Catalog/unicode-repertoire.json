@@ -1,0 +1,554 @@
+{
+  "version": "15.0.0",
+  "policy": "assigned-graphic-v1",
+  "excludedCategories": [
+    "Cc",
+    "Cf",
+    "Cn",
+    "Co",
+    "Cs",
+    "Zl",
+    "Zp"
+  ],
+  "blocks": [
+    {
+      "id": "basic-latin",
+      "name": "Basic Latin",
+      "first": 0,
+      "last": 127,
+      "eligible": [
+        [
+          32,
+          126
+        ]
+      ],
+      "nonprinting": [
+        [
+          0,
+          31
+        ],
+        [
+          127,
+          127
+        ]
+      ],
+      "denominator": 95
+    },
+    {
+      "id": "latin-1-supplement",
+      "name": "Latin-1 Supplement",
+      "first": 128,
+      "last": 255,
+      "eligible": [
+        [
+          160,
+          172
+        ],
+        [
+          174,
+          255
+        ]
+      ],
+      "nonprinting": [
+        [
+          128,
+          159
+        ],
+        [
+          173,
+          173
+        ]
+      ],
+      "denominator": 95
+    },
+    {
+      "id": "latin-extended-a",
+      "name": "Latin Extended-A",
+      "first": 256,
+      "last": 383,
+      "eligible": [
+        [
+          256,
+          383
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 128
+    },
+    {
+      "id": "latin-extended-b",
+      "name": "Latin Extended-B",
+      "first": 384,
+      "last": 591,
+      "eligible": [
+        [
+          384,
+          591
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 208
+    },
+    {
+      "id": "combining-diacritical-marks",
+      "name": "Combining Diacritical Marks",
+      "first": 768,
+      "last": 879,
+      "eligible": [
+        [
+          768,
+          879
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 112
+    },
+    {
+      "id": "greek-and-coptic",
+      "name": "Greek and Coptic",
+      "first": 880,
+      "last": 1023,
+      "eligible": [
+        [
+          880,
+          887
+        ],
+        [
+          890,
+          895
+        ],
+        [
+          900,
+          906
+        ],
+        [
+          908,
+          908
+        ],
+        [
+          910,
+          929
+        ],
+        [
+          931,
+          1023
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 135
+    },
+    {
+      "id": "latin-extended-additional",
+      "name": "Latin Extended Additional",
+      "first": 7680,
+      "last": 7935,
+      "eligible": [
+        [
+          7680,
+          7935
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 256
+    },
+    {
+      "id": "greek-extended",
+      "name": "Greek Extended",
+      "first": 7936,
+      "last": 8191,
+      "eligible": [
+        [
+          7936,
+          7957
+        ],
+        [
+          7960,
+          7965
+        ],
+        [
+          7968,
+          8005
+        ],
+        [
+          8008,
+          8013
+        ],
+        [
+          8016,
+          8023
+        ],
+        [
+          8025,
+          8025
+        ],
+        [
+          8027,
+          8027
+        ],
+        [
+          8029,
+          8029
+        ],
+        [
+          8031,
+          8061
+        ],
+        [
+          8064,
+          8116
+        ],
+        [
+          8118,
+          8132
+        ],
+        [
+          8134,
+          8147
+        ],
+        [
+          8150,
+          8155
+        ],
+        [
+          8157,
+          8175
+        ],
+        [
+          8178,
+          8180
+        ],
+        [
+          8182,
+          8190
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 233
+    },
+    {
+      "id": "general-punctuation",
+      "name": "General Punctuation",
+      "first": 8192,
+      "last": 8303,
+      "eligible": [
+        [
+          8192,
+          8202
+        ],
+        [
+          8208,
+          8231
+        ],
+        [
+          8239,
+          8287
+        ]
+      ],
+      "nonprinting": [
+        [
+          8203,
+          8207
+        ],
+        [
+          8232,
+          8238
+        ],
+        [
+          8288,
+          8292
+        ],
+        [
+          8294,
+          8303
+        ]
+      ],
+      "denominator": 84
+    },
+    {
+      "id": "superscripts-and-subscripts",
+      "name": "Superscripts and Subscripts",
+      "first": 8304,
+      "last": 8351,
+      "eligible": [
+        [
+          8304,
+          8305
+        ],
+        [
+          8308,
+          8334
+        ],
+        [
+          8336,
+          8348
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 42
+    },
+    {
+      "id": "currency-symbols",
+      "name": "Currency Symbols",
+      "first": 8352,
+      "last": 8399,
+      "eligible": [
+        [
+          8352,
+          8384
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 33
+    },
+    {
+      "id": "letterlike-symbols",
+      "name": "Letterlike Symbols",
+      "first": 8448,
+      "last": 8527,
+      "eligible": [
+        [
+          8448,
+          8527
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 80
+    },
+    {
+      "id": "number-forms",
+      "name": "Number Forms",
+      "first": 8528,
+      "last": 8591,
+      "eligible": [
+        [
+          8528,
+          8587
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 60
+    },
+    {
+      "id": "arrows",
+      "name": "Arrows",
+      "first": 8592,
+      "last": 8703,
+      "eligible": [
+        [
+          8592,
+          8703
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 112
+    },
+    {
+      "id": "mathematical-operators",
+      "name": "Mathematical Operators",
+      "first": 8704,
+      "last": 8959,
+      "eligible": [
+        [
+          8704,
+          8959
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 256
+    },
+    {
+      "id": "miscellaneous-technical",
+      "name": "Miscellaneous Technical",
+      "first": 8960,
+      "last": 9215,
+      "eligible": [
+        [
+          8960,
+          9215
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 256
+    },
+    {
+      "id": "box-drawing",
+      "name": "Box Drawing",
+      "first": 9472,
+      "last": 9599,
+      "eligible": [
+        [
+          9472,
+          9599
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 128
+    },
+    {
+      "id": "block-elements",
+      "name": "Block Elements",
+      "first": 9600,
+      "last": 9631,
+      "eligible": [
+        [
+          9600,
+          9631
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 32
+    },
+    {
+      "id": "geometric-shapes",
+      "name": "Geometric Shapes",
+      "first": 9632,
+      "last": 9727,
+      "eligible": [
+        [
+          9632,
+          9727
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 96
+    },
+    {
+      "id": "miscellaneous-symbols",
+      "name": "Miscellaneous Symbols",
+      "first": 9728,
+      "last": 9983,
+      "eligible": [
+        [
+          9728,
+          9983
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 256
+    },
+    {
+      "id": "dingbats",
+      "name": "Dingbats (legacy)",
+      "first": 9984,
+      "last": 10175,
+      "eligible": [
+        [
+          9984,
+          10175
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 192
+    },
+    {
+      "id": "supplemental-arrows-a",
+      "name": "Supplemental Arrows-A",
+      "first": 10224,
+      "last": 10239,
+      "eligible": [
+        [
+          10224,
+          10239
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 16
+    },
+    {
+      "id": "supplemental-mathematical-operators",
+      "name": "Supplemental Mathematical Operators",
+      "first": 10752,
+      "last": 11007,
+      "eligible": [
+        [
+          10752,
+          11007
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 256
+    },
+    {
+      "id": "geometric-shapes-extended",
+      "name": "Geometric Shapes Extended",
+      "first": 128896,
+      "last": 129023,
+      "eligible": [
+        [
+          128896,
+          128985
+        ],
+        [
+          128992,
+          129003
+        ],
+        [
+          129008,
+          129008
+        ]
+      ],
+      "nonprinting": [],
+      "denominator": 103
+    }
+  ],
+  "probes": {
+    "geometric": [
+      "U+25A0",
+      "U+25A1",
+      "U+25B2",
+      "U+25B3",
+      "U+25BC",
+      "U+25BD",
+      "U+25C6",
+      "U+25C7",
+      "U+25CB",
+      "U+25CF",
+      "U+25D0",
+      "U+25D1"
+    ],
+    "status": [
+      "U+2713",
+      "U+2717",
+      "U+26A0",
+      "U+2610",
+      "U+2611",
+      "U+2612",
+      "U+25B2",
+      "U+25BC",
+      "U+25CB",
+      "U+25CF",
+      "U+2295",
+      "U+2297"
+    ],
+    "astronomy": [
+      "U+2600",
+      "U+2609",
+      "U+263D",
+      "U+263E",
+      "U+263F",
+      "U+2640",
+      "U+2641",
+      "U+2642",
+      "U+2643",
+      "U+2644",
+      "U+2645",
+      "U+2646",
+      "U+2647"
+    ],
+    "inline-math": [
+      "U+002B",
+      "U+2212",
+      "U+00D7",
+      "U+00F7",
+      "U+003D",
+      "U+2260",
+      "U+2264",
+      "U+2265",
+      "U+2248",
+      "U+00B1",
+      "U+221E",
+      "U+00B0",
+      "U+03BC"
+    ]
+  }
+}

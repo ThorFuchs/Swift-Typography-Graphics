@@ -7,10 +7,16 @@ public struct TypographyRenderer: Sendable {
     public init(provider: any FontOutlineProvider) { self.provider = provider }
 
     public func render(_ request: SpecimenRequest) throws -> String {
-        guard request.profile.hasTY01Renderer else {
+        guard request.profile.hasTY02Renderer else {
             throw TypographyError.profileNotImplemented(request.profile)
         }
-        let p = request.properties
+        let p = request.properties, d = request.data
+        if !request.profile.hasTY01Renderer { return try atlasOrGeometry(request) }
+        guard d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
+              p.page == nil, p.rowsPerPage == nil, p.normalization == nil, p.showHandles == nil,
+              d.probe == nil || request.profile == .glyphGrid else {
+            throw TypographyError.invalidRequest("Unexpected TY02 fields.")
+        }
         if !request.profile.hasR0Renderer || request.data.sample != nil {
             return try shapedSpecimen(request)
         }
@@ -62,12 +68,21 @@ public struct TypographyRenderer: Sendable {
         case .glyphGrid: defaults = []
         default: throw TypographyError.profileNotImplemented(request.profile)
         }
-        let scalars = request.data.scalars ?? defaults
+        let scalars: [String]
+        if let probe = request.data.probe {
+            guard request.data.scalars == nil, let selection = UnicodeRepertoire.probes[probe] else {
+                throw TypographyError.invalidRequest("Expected one known probe or explicit scalars.")
+            }
+            scalars = selection
+            guard Set(scalars).isSubset(of: Set(font.inspectedScalars)) else {
+                throw TypographyError.invalidSnapshot("Incomplete named probe.")
+            }
+        } else { scalars = request.data.scalars ?? defaults }
         try checkScalars(scalars)
         return try grid(fonts: [font], scalars: scalars,
                         columns: min(scalars.count, p.columns ?? (request.profile == .fontCard ? 4 : 8)),
                         em: em, showCodes: p.showCodepoints ?? true,
-                        title: "\(font.family) — \(font.style)", separateRows: false)
+                        title: "\(font.family) — \(font.style)" + (request.data.probe.map { " / " + $0 } ?? ""), separateRows: false)
     }
 
     private func resolve(_ ref: FontReference) throws -> FontSnapshot {
@@ -162,7 +177,7 @@ public struct TypographyRenderer: Sendable {
         let hiY = max(bounds.maxY, max(font.ascender, max(font.xHeight ?? 0, font.capHeight ?? 0)))
         let loY = min(0, min(font.descender, bounds.minY))
         let width = max(560, (hiX - loX) * s + 300)
-        let height = max(340, (hiY - loY) * s + 162)
+        let height = max(340, (hiY - loY) * s + 183)
         try checkCanvas(width, height)
         let ox = 56 - loX * s, baseline = 90 + hiY * s
         let right = width - 190
@@ -191,7 +206,8 @@ public struct TypographyRenderer: Sendable {
         body += SVG.line(ox + glyph.advance * s, 76, ox + glyph.advance * s, measureY,
                          color: "#a2b1b8", dashed: true)
         body += SVG.line(ox, measureY, ox + glyph.advance * s, measureY, color: "#087b78")
-        body += SVG.label(24, height - 23, "Advance \(SVG.n(glyph.advance)) • ink bounds [\(SVG.n(bounds.minX)), \(SVG.n(bounds.minY)) … \(SVG.n(bounds.maxX)), \(SVG.n(bounds.maxY))]", size: 12)
+        body += SVG.label(24, height - 43, "Advance \(SVG.n(glyph.advance)) • ink bounds [\(SVG.n(bounds.minX)), \(SVG.n(bounds.minY)) … \(SVG.n(bounds.maxX)), \(SVG.n(bounds.maxY))]", size: 12)
+        body += SVG.label(24, height - 23, "Ink width \(SVG.n(bounds.maxX - bounds.minX)) • left bearing \(SVG.n(bounds.minX)) • right bearing \(SVG.n(glyph.advance - bounds.maxX))", size: 12, color: "#526473")
         return SVG.document(width, height, title: title, body: body)
     }
 
@@ -422,6 +438,268 @@ extension TypographyRenderer {
             }
             y += extent.top - extent.bottom + (compact ? 57 : 74)
             body += SVG.line(24, y - 6, width - 24, y - 6, color: "#d8dfdf")
+        }
+        return SVG.document(width, height, title: title, body: body)
+    }
+}
+
+extension TypographyRenderer {
+    private func atlasOrGeometry(_ request: SpecimenRequest) throws -> String {
+        let d = request.data, p = request.properties
+        guard d.scalars == nil, d.sample == nil, d.sizes == nil, d.roles == nil,
+              d.superfamily == nil, d.probe == nil, p.columns == nil, p.showCodepoints == nil else {
+            throw TypographyError.invalidRequest("Unexpected atlas/geometry fields.")
+        }
+        let em = p.emSize ?? (request.profile == .unicodeBlock ? 42 : 300)
+        guard em.isFinite, (16...512).contains(em) else {
+            throw TypographyError.invalidRequest("emSize 16...512 px.")
+        }
+        switch request.profile {
+        case .unicodeBlock:
+            guard let ref = d.font, d.fonts == nil, d.glyph == nil, let id = d.block, d.blocks == nil,
+                  d.unicodeVersion == UnicodeRepertoire.version, p.normalization == nil, p.showHandles == nil else {
+                throw TypographyError.invalidRequest("unicode-block requires font, block and pinned Unicode version.")
+            }
+            return try unicodeAtlas(font: resolve(ref), block: UnicodeRepertoire.block(id),
+                                    page: p.page ?? 1, rows: p.rowsPerPage ?? 8, em: em)
+        case .coverageMatrix:
+            guard d.font == nil, d.glyph == nil, d.block == nil,
+                  d.unicodeVersion == UnicodeRepertoire.version, let refs = d.fonts,
+                  let ids = d.blocks, (1...24).contains(ids.count), Set(ids).count == ids.count,
+                  p.emSize == nil, p.page == nil, p.rowsPerPage == nil, p.normalization == nil, p.showHandles == nil else {
+                throw TypographyError.invalidRequest("coverage-matrix requires fonts, distinct blocks and pinned Unicode version.")
+            }
+            return try coverageMatrix(fonts: resolveDistinct(refs, minimum: 1), blocks: ids.map(UnicodeRepertoire.block))
+        case .outlinePoints:
+            guard let ref = d.font, d.fonts == nil, let code = d.glyph,
+                  d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
+                  p.page == nil, p.rowsPerPage == nil, p.normalization == nil else {
+                throw TypographyError.invalidRequest("outline-points requires font and glyph.")
+            }
+            return try outlineStudy(font: resolve(ref), scalar: code, em: em, showHandles: p.showHandles ?? true)
+        case .proportions:
+            guard d.font == nil, let refs = d.fonts, let code = d.glyph,
+                  d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
+                  p.page == nil, p.rowsPerPage == nil, p.showHandles == nil else {
+                throw TypographyError.invalidRequest("proportions requires fonts and glyph.")
+            }
+            return try proportions(fonts: resolveDistinct(refs, minimum: 2), scalar: code, target: em,
+                                   normalization: p.normalization ?? .equalEm)
+        default:
+            throw TypographyError.profileNotImplemented(request.profile)
+        }
+    }
+
+    private func resolveDistinct(_ refs: [FontReference], minimum: Int) throws -> [FontSnapshot] {
+        guard (minimum...8).contains(refs.count) else { throw TypographyError.invalidRequest("Invalid font count.") }
+        for (i, ref) in refs.enumerated() {
+            guard !refs.prefix(i).contains(ref) else { throw TypographyError.invalidRequest("Duplicate font.") }
+        }
+        return try refs.map { try resolve($0) }
+    }
+
+    private func unicodeAtlas(font: FontSnapshot, block: UnicodeBlock, page: Int, rows: Int, em: Double) throws -> String {
+        let range = try block.page(page, rows: rows)
+        let required = range.filter(block.isEligible).map(ScalarCode.canonical)
+        guard Set(required).isSubset(of: Set(font.inspectedScalars)) else {
+            throw TypographyError.invalidSnapshot("Atlas page requires every eligible scalar to be inspected.")
+        }
+        let glyphs = Dictionary(uniqueKeysWithValues: font.glyphs.map { ($0.scalar, $0) })
+        let scale = em / Double(font.unitsPerEm)
+        var top = em, bottom = 0.0, inkWidth = em, outlineCount = 0
+        for code in required {
+            guard let glyph = glyphs[code] else { continue }
+            outlineCount += glyph.outline.count
+            if let b = glyph.bounds {
+                top = max(top, b.maxY * scale); bottom = min(bottom, b.minY * scale)
+                inkWidth = max(inkWidth, (b.maxX - b.minX) * scale)
+            }
+        }
+        guard outlineCount <= 100_000 else { throw TypographyError.resourceLimit("Atlas outlines.") }
+        let cw = max(76, inkWidth + 18), ch = max(90, top - bottom + 42)
+        let rowCount = (range.count + 15) / 16
+        let width = 112 + 16 * cw, height = 154 + Double(rowCount) * ch
+        try checkCanvas(width, height)
+        let title = block.name + " / " + font.family
+        let pages = (Int(block.last - block.first + 1) + rows * 16 - 1) / (rows * 16)
+        let mapped = required.filter { glyphs[$0] != nil }.count
+        var body = SVG.boundedLabel(26, 34, title, size: 23, maxWidth: width - 52)
+        body += SVG.label(26, 58, "Unicode " + UnicodeRepertoire.version + " • " + font.style + " • page \(page)/\(pages) • \(mapped)/\(required.count) eligible page positions mapped • em \(SVG.n(em)) px", size: 13, color: "#526473")
+        body += SVG.label(26, 82, "Ink = mapped  |  Empty = mapped without outline  |  Missing = unmapped  |  Reserved = unassigned  |  Excluded = nonprinting", size: 12, color: "#526473")
+        for column in 0..<16 {
+            body += SVG.label(80 + Double(column) * cw + cw / 2 - 4, 115, String(column, radix: 16, uppercase: true), size: 14)
+        }
+        for (i, value) in range.enumerated() {
+            let code = ScalarCode.canonical(value), column = i % 16, row = i / 16
+            let x = 80 + Double(column) * cw, y = 124 + Double(row) * ch
+            if column == 0 { body += SVG.label(18, y + ch / 2, code, size: 12, color: "#526473") }
+            let glyph = glyphs[code]
+            let state: String
+            if block.isNonprinting(value) { state = "excluded" }
+            else if !block.isEligible(value) { state = "reserved" }
+            else if let glyph { state = glyph.outline.isEmpty ? "empty" : "mapped" }
+            else { state = "missing" }
+            let fill = switch state {
+            case "mapped": "#F0F5F1"
+            case "empty": "#E9F1F4"
+            case "missing": "#FAE8DB"
+            default: "#EEECEA"
+            }
+            body += "<g data-codepoint=\"\(code)\" data-state=\"\(state)\">"
+            body += SVG.rect(x + 2, y + 2, cw - 4, ch - 4, fill: fill, stroke: "#d8dfdf")
+            if state == "mapped", let glyph, let b = glyph.bounds {
+                let origin = x + cw / 2 - (b.minX + b.maxX) * scale / 2
+                body += SVG.path(glyph.outline, x: origin, y: y + 9 + top, scale: scale)
+            } else {
+                body += SVG.boundedLabel(x + 8, y + 28, state.capitalized, size: 11, maxWidth: cw - 14, color: state == "missing" ? "#8e482d" : "#526473")
+            }
+            body += SVG.label(x + 8, y + ch - 11, code, size: 11, color: "#526473")
+            body += "</g>"
+        }
+        return SVG.document(width, height, title: title, body: body)
+    }
+
+    private func coverageMatrix(fonts: [FontSnapshot], blocks: [UnicodeBlock]) throws -> String {
+        let nameWidth = 296.0, cw = 176.0, ch = 67.0
+        let width = max(760, 54 + nameWidth + Double(fonts.count) * cw), height = 166 + Double(blocks.count) * ch
+        try checkCanvas(width, height)
+        let title = "Unicode coverage / cmap"
+        var body = SVG.label(26, 34, title, size: 23)
+        body += SVG.label(26, 58, "Unicode \(UnicodeRepertoire.version) • \(UnicodeRepertoire.policy) • mapped / eligible; not shaping or language support", size: 13, color: "#526473")
+        for (i, font) in fonts.enumerated() {
+            let x = 26 + nameWidth + Double(i) * cw
+            body += SVG.boundedLabel(x + 9, 91, font.family, size: 14, maxWidth: cw - 20)
+            body += SVG.boundedLabel(x + 9, 110, font.style, size: 11, maxWidth: cw - 20, color: "#526473")
+            body += SVG.boundedLabel(x + 9, 126, font.identity.ref, size: 10, maxWidth: cw - 20, color: "#526473")
+        }
+        for (row, block) in blocks.enumerated() {
+            let y = 136 + Double(row) * ch
+            body += SVG.boundedLabel(26, y + 25, block.name, size: 14, maxWidth: nameWidth - 16)
+            body += SVG.label(26, y + 45, "\(block.denominator) eligible • \(ScalarCode.canonical(block.first))–\(ScalarCode.canonical(block.last))", size: 11, color: "#526473")
+            for (i, font) in fonts.enumerated() {
+                guard font.unicodeVersion == UnicodeRepertoire.version,
+                      let proof = font.blockCoverage?.first(where: { $0.block == block.id }) else {
+                    throw TypographyError.invalidSnapshot("Missing complete cmap inventory: " + font.identity.ref + " / " + block.id)
+                }
+                let x = 26 + nameWidth + Double(i) * cw
+                let fraction = Double(proof.mapped.count) / Double(block.denominator)
+                let percent = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), fraction * 100)
+                body += "<g data-block=\"\(block.id)\" data-font=\"\(SVG.escape(font.identity.ref))\" data-mapped=\"\(proof.mapped.count)\" data-eligible=\"\(block.denominator)\">"
+                body += SVG.rect(x + 2, y + 2, cw - 4, ch - 4, fill: "#f5f4ed", stroke: "#d8dfdf")
+                body += SVG.label(x + 10, y + 23, percent + "%", size: 15)
+                body += SVG.label(x + 10, y + 40, "\(proof.mapped.count) / \(block.denominator)", size: 11, color: "#526473")
+                body += SVG.rect(x + 10, y + 48, cw - 20, 7, fill: "#e5ded2", stroke: "none")
+                if fraction > 0 { body += SVG.rect(x + 10, y + 48, (cw - 20) * fraction, 7, fill: "#087b78", stroke: "none") }
+                body += "</g>"
+            }
+        }
+        return SVG.document(width, height, title: title, body: body)
+    }
+
+    private func inkGlyph(_ font: FontSnapshot, _ scalar: String) throws -> (SnapshotGlyph, FontBounds) {
+        _ = try ScalarCode.parse(scalar)
+        guard let glyph = font.glyphs.first(where: { $0.scalar == scalar }), let b = glyph.bounds,
+              !glyph.outline.isEmpty else { throw TypographyError.glyphUnavailable(scalar) }
+        return (glyph, b)
+    }
+
+    private func outlineStudy(font: FontSnapshot, scalar: String, em: Double, showHandles: Bool) throws -> String {
+        let (glyph, bounds) = try inkGlyph(font, scalar)
+        let allPoints = glyph.outline.flatMap(\.points)
+        guard allPoints.count <= 2048 else { throw TypographyError.resourceLimit("Outline study points.") }
+        let minX = min(bounds.minX, allPoints.map(\.x).min() ?? bounds.minX)
+        let maxX = max(bounds.maxX, allPoints.map(\.x).max() ?? bounds.maxX)
+        let minY = min(bounds.minY, allPoints.map(\.y).min() ?? bounds.minY)
+        let maxY = max(bounds.maxY, allPoints.map(\.y).max() ?? bounds.maxY)
+        let s = em / Double(font.unitsPerEm)
+        let width = max(620, (maxX - minX) * s + 160), height = max(360, (maxY - minY) * s + 190)
+        try checkCanvas(width, height)
+        let ox = width / 2 - (minX + maxX) * s / 2, baseline = 108 + maxY * s
+        func position(_ p: FontPoint) -> (Double, Double) { (ox + p.x * s, baseline - p.y * s) }
+        func marker(_ p: FontPoint, control: Bool) -> String {
+            let (x, y) = position(p)
+            if control { return SVG.rect(x - 3, y - 3, 6, 6, fill: "#fffcf6", stroke: "#b86f39") }
+            return "<circle cx=\"\(SVG.n(x))\" cy=\"\(SVG.n(y))\" r=\"3.5\" fill=\"#fffcf6\" stroke=\"#087b78\"/>"
+        }
+        func handle(_ a: FontPoint, _ b: FontPoint) -> String {
+            let (x, y) = position(a), (xx, yy) = position(b)
+            return SVG.line(x, y, xx, yy, color: "#b86f39", dashed: true)
+        }
+        var markers = "", handles = "", vertices = 0, controls = 0, contours = 0
+        var previous: FontPoint?
+        for command in glyph.outline {
+            switch command.kind {
+            case .move, .line:
+                let end = command.points[0]
+                markers += marker(end, control: false); vertices += 1
+                if command.kind == .move { contours += 1 }
+                previous = end
+            case .quadratic, .cubic:
+                let points = command.points
+                if let previous, showHandles {
+                    let polygon = [previous] + points
+                    for (a, b) in zip(polygon, polygon.dropFirst()) { handles += handle(a, b) }
+                    for control in points.dropLast() { markers += marker(control, control: true) }
+                }
+                controls += points.count - 1
+                let end = points[points.count - 1]
+                markers += marker(end, control: false); vertices += 1; previous = end
+            case .close: previous = nil
+            }
+        }
+        let title = "Outline study / " + font.family
+        var body = SVG.boundedLabel(26, 34, title, size: 23, maxWidth: width - 52)
+        body += SVG.label(26, 58, "\(scalar) • glyph ID \(glyph.glyphID) • UPM \(font.unitsPerEm)", size: 13, color: "#526473")
+        body += SVG.label(26, 81, showHandles ? "Circles: segment endpoints   Squares: controls   Dashed: control polygon" : "Circles: segment endpoints   Control polygons hidden", size: 12, color: "#526473")
+        body += SVG.path(glyph.outline, x: ox, y: baseline, scale: s)
+        body += handles + markers
+        body += SVG.label(26, height - 38, "\(contours) contours • \(vertices) endpoint occurrences • \(controls) control occurrences", size: 12)
+        body += SVG.label(26, height - 20, "Decomposed path segments; implicit TrueType points may be reconstructed.", size: 11, color: "#526473")
+        return SVG.document(width, height, title: title, body: body)
+    }
+
+    private func proportions(fonts: [FontSnapshot], scalar: String, target: Double,
+                             normalization: ProportionNormalization) throws -> String {
+        var entries: [(font: FontSnapshot, glyph: SnapshotGlyph, bounds: FontBounds, scale: Double)] = []
+        var top = 0.0, bottom = 0.0, widths: [Double] = [], commands = 0
+        for font in fonts {
+            let (glyph, b) = try inkGlyph(font, scalar)
+            let divisor: Double?
+            switch normalization {
+            case .equalEm: divisor = Double(font.unitsPerEm)
+            case .inkHeight: divisor = b.maxY - b.minY
+            case .capHeight: divisor = font.capHeight
+            case .xHeight: divisor = font.xHeight
+            }
+            guard let divisor, divisor > 0 else {
+                throw TypographyError.invalidSnapshot("Normalization metric unavailable: " + font.identity.ref)
+            }
+            let scale = target / divisor
+            commands += glyph.outline.count
+            top = max(top, b.maxY * scale); bottom = min(bottom, b.minY * scale)
+            widths.append(max(224, (max(glyph.advance, b.maxX) - min(0, b.minX)) * scale + 36))
+            entries.append((font, glyph, b, scale))
+        }
+        guard commands <= 100_000 else { throw TypographyError.resourceLimit("Proportion outlines.") }
+        let width = max(560, 52 + widths.reduce(0, +)), height = max(320, top - bottom + 194)
+        try checkCanvas(width, height)
+        let baseline = 102 + top, title = "Optical comparison / " + scalar
+        var body = SVG.label(26, 34, title, size: 23)
+        body += SVG.label(26, 58, "\(normalization.rawValue) • target \(SVG.n(target)) px • common baseline • measured ink and advance", size: 13, color: "#526473")
+        body += SVG.line(26, baseline, width - 26, baseline, color: "#6c9e9a", dashed: true)
+        var x = 26.0
+        for (e, cw) in zip(entries, widths) {
+            let b = e.bounds, s = e.scale, g = e.glyph
+            let left = min(0, b.minX), right = max(g.advance, b.maxX)
+            let ox = x + cw / 2 - (left + right) * s / 2
+            body += SVG.rect(ox + b.minX * s, baseline - b.maxY * s, (b.maxX - b.minX) * s, (b.maxY - b.minY) * s, fill: "none", stroke: "#c27c3e")
+            body += SVG.path(g.outline, x: ox, y: baseline, scale: s)
+            let metricsY = height - 70
+            body += SVG.boundedLabel(x + 8, metricsY, e.font.family + " / " + e.font.style, size: 13, maxWidth: cw - 16)
+            body += SVG.label(x + 8, metricsY + 18, "Effective em \(SVG.n(Double(e.font.unitsPerEm) * s)) px", size: 11, color: "#526473")
+            body += SVG.label(x + 8, metricsY + 34, "Ink \(SVG.n((b.maxX-b.minX)*s)) × \(SVG.n((b.maxY-b.minY)*s)) px", size: 11, color: "#526473")
+            body += SVG.label(x + 8, metricsY + 50, "Advance \(SVG.n(g.advance*s)) px", size: 11, color: "#526473")
+            x += cw
         }
         return SVG.document(width, height, title: title, body: body)
     }

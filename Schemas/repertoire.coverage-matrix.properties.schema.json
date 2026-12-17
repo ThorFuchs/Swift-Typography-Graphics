@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "typography.repertoire.coverage-matrix properties",
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "additionalProperties": false
+}
