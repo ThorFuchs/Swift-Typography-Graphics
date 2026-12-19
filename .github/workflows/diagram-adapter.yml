@@ -1,0 +1,89 @@
+name: DiagramKit adapter
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # The exact faces of Examples/Galleries (Source Sans 3 and Cascadia Mono Regular).
+  FONTS_REVISION: d7ea8b18820b9f7ec47a8f9b4ada144568e5847a
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: swift:6.4.3-noble
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ThorFuchs/Swift-Fonts
+          ref: ${{ env.FONTS_REVISION }}
+          path: fonts-source
+          sparse-checkout: Sources/Fonts/Resources/Fonts
+      - name: Toolchain and host proof tools
+        run: |
+          swift --version | grep -E 'Swift version 6\.4'
+          apt-get update
+          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -r Tools/requirements.txt
+      - name: Swift tests
+        run: swift test
+      - name: Prepare the gallery snapshots and typography-atlas SVGs
+        run: /tmp/venv/bin/python Tools/check_gallery_examples.py --render "$PWD/fonts-source/Sources/Fonts/Resources/Fonts" --out /tmp/gallery-study
+      - name: Gallery cells through the registry
+        run: TYPOGRAPHY_GALLERY_STUDY=/tmp/gallery-study TYPOGRAPHY_GALLERY_OUT=/tmp/gallery-linux swift test --filter GalleryQualificationTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-study
+          path: /tmp/gallery-study
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-linux
+          path: /tmp/gallery-linux
+          if-no-files-found: error
+  apple:
+    needs: linux
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gallery-study
+          path: ${{ runner.temp }}/gallery-study
+      - name: Toolchain
+        run: |
+          sw_vers
+          swift --version
+      - name: Swift tests (SVG and CoreGraphics PDF)
+        run: swift test
+      - name: Gallery cells through the registry, with PDF
+        run: |
+          rm -rf "$RUNNER_TEMP/gallery-apple"
+          TYPOGRAPHY_GALLERY_STUDY="$RUNNER_TEMP/gallery-study" TYPOGRAPHY_GALLERY_OUT="$RUNNER_TEMP/gallery-apple" \
+            swift test --filter GalleryQualificationTests
+          ls "$RUNNER_TEMP/gallery-apple"/*.pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-apple
+          path: ${{ runner.temp }}/gallery-apple
+          if-no-files-found: error
+  compare:
+    needs: [linux, apple]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: gallery-linux
+          path: /tmp/gallery-linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: gallery-apple
+          path: /tmp/gallery-apple
+      - name: Same JSON, faces, glyphs, bounds and sizes on both hosts
+        run: python3 Tools/compare_gallery_hosts.py /tmp/gallery-linux /tmp/gallery-apple --pdf /tmp/gallery-apple

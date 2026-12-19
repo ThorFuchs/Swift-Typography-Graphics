@@ -1,6 +1,6 @@
 # Shared gallery requests
 
-These four inputs exercise two independent choices. Each is a native `SpecimenRequest` for the existing JSON decoder. The proposed file suffix is tracked in [#6](https://github.com/ThorFuchs/Swift-Typography-Graphics/issues/6).
+These four inputs exercise two independent choices. Each is a native `SpecimenRequest` for the existing JSON decoder, in a `.typography.json` file that the `TypographyDiagrams` registration claims ([#6](https://github.com/ThorFuchs/Swift-Typography-Graphics/issues/6)).
 
 | Face | Glyph anatomy | Glyph grid |
 | --- | --- | --- |
@@ -24,3 +24,13 @@ python3 Tools/check_gallery_examples.py --render "$FONT_ROOT" --out /tmp/typogra
 ```
 
 The first command validates JSON Schema and the two-axis invariants. The second hands each verified input to the existing preparation and native rendering pipeline. This tests the specimen renderer independently of app wiring.
+
+Then submit the same cells through the DiagramKit registry. The test compares each decoded request, face identity and SVG with the study and writes the SVG, the PDF on Apple platforms and `summary.json` (faces, glyph IDs, scalar mapping, bounds, page size):
+
+```sh
+TYPOGRAPHY_GALLERY_STUDY=/tmp/typography-gallery-study TYPOGRAPHY_GALLERY_OUT=/tmp/typography-gallery-out \
+  swift test --filter GalleryQualificationTests
+python3 Tools/compare_gallery_hosts.py LINUX_OUT APPLE_OUT --pdf APPLE_OUT
+```
+
+The `DiagramKit adapter` workflow runs both hosts on the same snapshots and compares them.
