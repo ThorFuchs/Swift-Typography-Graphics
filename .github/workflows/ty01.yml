@@ -21,6 +21,8 @@ jobs:
           apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b fonts-dejavu-core
           python3 -m venv /tmp/ty01-venv
           /tmp/ty01-venv/bin/pip install -r Tools/requirements.txt
+      - name: Check shared gallery request matrix
+        run: /tmp/ty01-venv/bin/python Tools/check_gallery_examples.py
       - name: Swift tests
         run: swift test
       - name: End-to-end native SVG study
