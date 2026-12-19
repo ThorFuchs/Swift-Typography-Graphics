@@ -61,6 +61,46 @@ Without `--native`, the preparation stage is independent of Swift.
 The resulting SVG contains actual outlines and positioned glyphs rather
 than platform-selected specimen text. The Swift renderer is dependency-free.
 
+## Use as a DiagramKit engine
+
+The `TypographyDiagrams` product registers the specimens with
+[Swift-DiagramKit](https://github.com/ThorFuchs/Swift-DiagramKit) 0.3, so diagram hosts draw them
+next to Mermaid, Vega-Lite and the other engines. The language and fence are `typography`; files
+end in `.typography.json`. The source is one `SpecimenRequest`, decoded strictly as above.
+
+```swift
+import DiagramKit
+import TypographyDiagrams
+
+let options = try TypographyDiagramOptions(snapshots: snapshots, providerVersion: "swift-fonts.d7ea8b1.snapshot-v1")
+let registry = try DiagramRegistry([TypographyDiagramEngine.registration(options: options)])
+let language = registry.language(forFileName: "source-sans-3-grid.typography.json")! // .typography
+let artwork = try await registry.render(DiagramRequest(language: language, source: source))
+```
+
+- Fonts come from a `FontOutlineProvider` with exact identities and no fallback. The provider
+  version names its evidence and goes into the descriptor's `upstreamVersion` and the artwork's
+  `engineVersion`. Today the provider is `SnapshotFontProvider`; the native provider follows in #5.
+- The SVG is the renderer's own. The PDF draws the same scene with CoreGraphics: one page of the
+  SVG's size, glyph outlines as vector paths and labels in Helvetica. Its keywords record the
+  engine, provider and every face (`face=ref@sha256#index`). Linux keeps the SVG through
+  `TypographyDiagramEngine.drawing(for:options:)`; `render` fails there instead of returning an
+  empty PDF.
+- `SpecimenScene` reads only the SVG subset the renderer writes and rejects anything else, so the
+  PDF never drops what the SVG shows. CI reads all study SVGs of TY01–TY05 (25 profiles).
+- Specimens have their own size and are drawn for a light background, so `chartSize` and the
+  appearance do not change them. A request with a document `style` is rejected: host style is not
+  mapped yet.
+- Errors are `DiagramError`s: malformed or unknown JSON is `.parse`, a missing face, identity
+  mismatch, missing glyph evidence or resource limit is `.invalidOptions`, an oversized source is
+  `.tooLong`. Cancellation is honoured before and after drawing.
+
+Swift-VectorKit was evaluated for the PDF and is not used: its prebuilt Rust bridge is a binary
+target that SwiftPM resolves for every platform, and the specimen SVG needs no general converter.
+
+The [shared gallery cells](Examples/Galleries/README.md) run through the registry in the
+`DiagramKit adapter` workflow on Linux and macOS, and the two hosts' output is compared.
+
 ## Generate all 11 specimens from real fonts
 
 Use two distinct fonts and a real second cut of the first family.

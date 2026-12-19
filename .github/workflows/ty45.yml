@@ -2,6 +2,12 @@ name: TY04-TY05 qualification
 on:
   push:
     branches: [main, "work/ty45-*"]
+  pull_request:
+    paths:
+      - "Sources/**"
+      - "Tests/**"
+      - "Tools/**"
+      - ".github/workflows/ty45.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,6 +47,8 @@ jobs:
           /tmp/ty45-venv/bin/python Tools/qualify_ty03.py "$a" "$c" "$d" --out /tmp/ty03-regression --native
           /tmp/ty45-venv/bin/python Tools/qualify_ty02.py "$a" "$b" "$c" --out /tmp/ty02-regression --native
           /tmp/ty45-venv/bin/python Tools/qualify_ty01.py "$a" "$b" "$c" --out /tmp/ty01-regression --native
+          TYPOGRAPHY_STUDY_SVGS=/tmp/ty45-study:/tmp/ty03-regression:/tmp/ty02-regression:/tmp/ty01-regression \
+            swift test --filter testEveryStudySVGReadsAsAScene
           mkdir -p /tmp/ty45-evidence/ty45 /tmp/ty45-evidence/ty03 /tmp/ty45-evidence/ty02 /tmp/ty45-evidence/ty01
           for item in ty45 ty03 ty02 ty01; do
             src=/tmp/$item-regression

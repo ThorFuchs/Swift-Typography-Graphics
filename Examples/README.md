@@ -1,5 +1,7 @@
 # R0 study requests
 
+See the [shared gallery requests](Galleries/README.md) for a two-face, two-profile study with pinned identities.
+
 Generate six concrete examples with `Tools/make_study.py` using two pinned actual fonts. This avoids publishing fake glyphs or third-party font snapshots.
 
 The geometry request is a single Unicode scalar and exact face. Replace the illustrative digest with the trusted source lock hash (the sample itself is not a real admitted font):
