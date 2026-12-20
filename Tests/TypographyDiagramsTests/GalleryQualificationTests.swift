@@ -21,7 +21,7 @@ final class GalleryQualificationTests: XCTestCase {
     /// The font evidence of the study: snapshots extracted with FontTools from Swift-Fonts d7ea8b1.
     static let providerVersion = "swift-fonts.d7ea8b1.snapshot-v1"
     /// The native evidence: Swift-Typography PR #21 (CT-T01I) over its pinned Swift-Fonts projection.
-    static let nativeProviderVersion = "swift-typography.31292f7.native"
+    static let nativeProviderVersion = "swift-typography.c124431.native"
 
     struct Glyph: Codable, Equatable {
         let scalar: String
