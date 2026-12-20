@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         // Wave 1 candidate: Swift-Typography PR #21 (public glyph geometry, CT-T01I) by revision, for
         // the native provider. Integration pin only; return to semver after the release train.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "c12443159e6b4c0c9ab9245833a8816daa023a82"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "98e9ccc4392b675d9f835257220fc2cb2b27d5ec"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", .upToNextMinor(from: "0.3.1")),
     ],
     targets: [
