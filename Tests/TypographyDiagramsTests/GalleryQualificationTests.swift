@@ -13,10 +13,15 @@ import XCTest
 /// example file as a `DiagramRequest` and checks the decoded request, the face identity and the
 /// output against that SVG. With `TYPOGRAPHY_GALLERY_OUT` it writes the SVG, the PDF where there
 /// is one and `summary.json`, which `Tools/compare_gallery_hosts.py` compares across hosts.
+/// With `TYPOGRAPHY_GALLERY_PROVIDER=native` the cells are drawn with ``NativeFontProvider``
+/// instead of the snapshots, and must still give the study's SVG and the snapshots' geometry;
+/// compare its output with a snapshot run using `compare_gallery_hosts.py --any-provider`.
 @MainActor
 final class GalleryQualificationTests: XCTestCase {
     /// The font evidence of the study: snapshots extracted with FontTools from Swift-Fonts d7ea8b1.
     static let providerVersion = "swift-fonts.d7ea8b1.snapshot-v1"
+    /// The native evidence: Swift-Typography PR #21 (CT-T01I) over its pinned Swift-Fonts projection.
+    static let nativeProviderVersion = "swift-typography.31292f7.native"
 
     struct Glyph: Codable, Equatable {
         let scalar: String
@@ -64,7 +69,10 @@ final class GalleryQualificationTests: XCTestCase {
             XCTAssertEqual(try Self.json(Data(source.utf8)), try Self.json(Data(contentsOf: cell.appendingPathComponent("request.json"))), file)
             let snapshots = try FileManager.default.contentsOfDirectory(atPath: cell.path).filter { $0.hasPrefix("font-") }.sorted()
                 .map { try JSONDecoder().decode(FontSnapshot.self, from: Data(contentsOf: cell.appendingPathComponent($0))) }
-            let options = try TypographyDiagramOptions(snapshots: snapshots, providerVersion: Self.providerVersion)
+            let native = environment["TYPOGRAPHY_GALLERY_PROVIDER"] == "native"
+            let options = native
+                ? TypographyDiagramOptions(provider: try NativeFontProvider.bundled(), providerVersion: Self.nativeProviderVersion)
+                : try TypographyDiagramOptions(snapshots: snapshots, providerVersion: Self.providerVersion)
             let registry = try DiagramRegistry([TypographyDiagramEngine.registration(options: options)])
             let language = try XCTUnwrap(registry.language(forFileName: file))
             let request = DiagramRequest(language: language, source: source)
@@ -79,8 +87,23 @@ final class GalleryQualificationTests: XCTestCase {
             profiles.insert(drawing.provenance.profile)
 
             let scalars = drawing.request.data.glyph.map { [$0] } ?? drawing.request.data.scalars ?? []
+            let served = try options.provider.snapshot(for: face, scalars: scalars)
+            if native {
+                // Same geometry as the independent FontTools snapshot, glyph for glyph.
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = .sortedKeys
+                for scalar in scalars {
+                    let a = snapshots[0].glyphs.first { $0.scalar == scalar }, b = served.glyphs.first { $0.scalar == scalar }
+                    XCTAssertEqual(try a.map { try encoder.encode($0) }, try b.map { try encoder.encode($0) }, "\(file) \(scalar)")
+                }
+                XCTAssertEqual([served.family, served.style], [snapshots[0].family, snapshots[0].style], file)
+                XCTAssertEqual([served.ascender, served.descender], [snapshots[0].ascender, snapshots[0].descender], file)
+                XCTAssertEqual(served.xHeight, snapshots[0].xHeight, file)
+                XCTAssertEqual(served.capHeight, snapshots[0].capHeight, file)
+                XCTAssertEqual(served.unitsPerEm, snapshots[0].unitsPerEm, file)
+            }
             let glyphs = try scalars.map { scalar in
-                let glyph = try XCTUnwrap(snapshots[0].glyphs.first { $0.scalar == scalar }, "\(file) maps \(scalar)")
+                let glyph = try XCTUnwrap(served.glyphs.first { $0.scalar == scalar }, "\(file) maps \(scalar)")
                 return Glyph(scalar: scalar, glyphID: glyph.glyphID, advance: glyph.advance, bounds: glyph.bounds)
             }
             summary[stem] = Cell(profile: drawing.provenance.profile, faces: drawing.provenance.faces,

@@ -180,6 +180,16 @@ public struct FontSnapshot: Codable, Sendable {
 /// Implementations resolve a complete identity, with no platform or font fallback.
 public protocol FontOutlineProvider: Sendable {
     func snapshot(for reference: FontReference) throws -> FontSnapshot
+    /// A snapshot that inspects at least `scalars` (canonical `U+XXXX` codes). Providers that
+    /// compute geometry on demand, such as ``NativeFontProvider``, implement this; prepared
+    /// snapshots answer with their complete snapshot.
+    func snapshot(for reference: FontReference, scalars: [String]) throws -> FontSnapshot
+}
+
+extension FontOutlineProvider {
+    public func snapshot(for reference: FontReference, scalars: [String]) throws -> FontSnapshot {
+        try snapshot(for: reference)
+    }
 }
 
 public struct SnapshotFontProvider: FontOutlineProvider {

@@ -43,7 +43,7 @@ public struct TypographyRenderer: Sendable {
             for (i, ref) in refs.enumerated() {
                 guard !refs.prefix(i).contains(ref) else { throw TypographyError.invalidRequest("Duplicate comparison face.") }
             }
-            let fonts = try refs.map { try resolve($0) }
+            let fonts = try refs.map { try resolve($0, scalars: scalars) }
             return try grid(fonts: fonts, scalars: scalars, columns: scalars.count,
                             em: em, showCodes: p.showCodepoints ?? true,
                             title: "Family comparison — equal em", separateRows: true)
@@ -51,7 +51,12 @@ public struct TypographyRenderer: Sendable {
         guard request.data.fonts == nil, let ref = request.data.font else {
             throw TypographyError.invalidRequest("Expected one exact font reference.")
         }
-        let font = try resolve(ref)
+        // Scalars this specimen inspects, so that on-demand providers know what to compute.
+        let wanted: [String]
+        if request.profile == .glyphAnatomy { wanted = request.data.glyph.map { [$0] } ?? [] }
+        else if let probe = request.data.probe { wanted = UnicodeRepertoire.probes[probe] ?? [] }
+        else { wanted = request.data.scalars ?? Self.defaultScalars(request.profile) }
+        let font = try resolve(ref, scalars: wanted)
         if request.profile == .glyphAnatomy {
             guard request.data.scalars == nil, p.columns == nil, let scalar = request.data.glyph else {
                 throw TypographyError.invalidRequest("glyph-anatomy requires one scalar.")
@@ -63,16 +68,10 @@ public struct TypographyRenderer: Sendable {
         guard request.data.glyph == nil else {
             throw TypographyError.invalidRequest("Use scalars for the grid profiles.")
         }
-        let defaults: [String]
-        switch request.profile {
-        case .fontCard: defaults = [65, 97, 71, 103].map(ScalarCode.canonical)
-        case .alphabet:
-            defaults = (65...90).map { ScalarCode.canonical(UInt32($0)) }
-                + (97...122).map { ScalarCode.canonical(UInt32($0)) }
-        case .numerals: defaults = (48...57).map { ScalarCode.canonical(UInt32($0)) }
-        case .glyphGrid: defaults = []
-        default: throw TypographyError.profileNotImplemented(request.profile)
+        guard [.fontCard, .alphabet, .numerals, .glyphGrid].contains(request.profile) else {
+            throw TypographyError.profileNotImplemented(request.profile)
         }
+        let defaults = Self.defaultScalars(request.profile)
         let scalars: [String]
         if let probe = request.data.probe {
             guard request.data.scalars == nil, let selection = UnicodeRepertoire.probes[probe] else {
@@ -90,9 +89,18 @@ public struct TypographyRenderer: Sendable {
                         title: "\(font.family) — \(font.style)" + (request.data.probe.map { " / " + $0 } ?? ""), separateRows: false)
     }
 
-    private func resolve(_ ref: FontReference) throws -> FontSnapshot {
+    private static func defaultScalars(_ profile: SpecimenProfile) -> [String] {
+        switch profile {
+        case .fontCard: [65, 97, 71, 103].map(ScalarCode.canonical)
+        case .alphabet: (65...90).map { ScalarCode.canonical(UInt32($0)) } + (97...122).map { ScalarCode.canonical(UInt32($0)) }
+        case .numerals: (48...57).map { ScalarCode.canonical(UInt32($0)) }
+        default: []
+        }
+    }
+
+    private func resolve(_ ref: FontReference, scalars: [String]? = nil) throws -> FontSnapshot {
         try ref.validate()
-        let snapshot = try provider.snapshot(for: ref)
+        let snapshot = try scalars.map { try provider.snapshot(for: ref, scalars: $0) } ?? provider.snapshot(for: ref)
         try snapshot.validate()
         guard snapshot.identity == ref else { throw TypographyError.fontIdentityMismatch(ref.ref) }
         return snapshot

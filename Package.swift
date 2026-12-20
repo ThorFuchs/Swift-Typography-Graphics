@@ -10,7 +10,9 @@ let package = Package(
         .executable(name: "typography-atlas", targets: ["TypographyAtlas"])
     ],
     dependencies: [
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.1.0"),
+        // Wave 1 candidate: Swift-Typography PR #21 (public glyph geometry, CT-T01I) by revision, for
+        // the native provider. Integration pin only; return to semver after the release train.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "31292f79531943a3ae3f13eb6d407a7428b5addd"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", .upToNextMinor(from: "0.3.1")),
     ],
     targets: [
