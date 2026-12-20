@@ -100,9 +100,12 @@ public final class TypographyDiagramEngine: DiagramEngine {
     public nonisolated static let maximumSourceLength = 65_536
 
     /// The descriptor for options whose evidence has the version `providerVersion`.
+    ///
+    /// Its engine version is the one every artwork carries, `engineVersion+providerVersion`, so a
+    /// render cache keyed on the descriptor changes when the font evidence does.
     public nonisolated static func descriptor(providerVersion: String) -> DiagramEngineDescriptor {
         DiagramEngineDescriptor(
-            language: .typography, displayName: "Typography", engineVersion: engineVersion,
+            language: .typography, displayName: "Typography", engineVersion: engineVersion + "+" + providerVersion,
             upstreamVersion: providerVersion, package: packageName, fenceNames: ["typography"],
             fileExtensions: ["typography.json"], sourceFormat: .json, maximumSourceLength: maximumSourceLength,
             supportsDarkAppearance: false)

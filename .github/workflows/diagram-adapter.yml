@@ -26,7 +26,7 @@ jobs:
         run: |
           swift --version | grep -E 'Swift version 6\.4'
           apt-get update
-          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b
+          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b pkg-config libharfbuzz-dev libfreetype-dev
           python3 -m venv /tmp/venv
           /tmp/venv/bin/pip install -r Tools/requirements.txt
       - name: Swift tests
@@ -35,6 +35,16 @@ jobs:
         run: /tmp/venv/bin/python Tools/check_gallery_examples.py --render "$PWD/fonts-source/Sources/Fonts/Resources/Fonts" --out /tmp/gallery-study
       - name: Gallery cells through the registry
         run: TYPOGRAPHY_GALLERY_STUDY=/tmp/gallery-study TYPOGRAPHY_GALLERY_OUT=/tmp/gallery-linux swift test --filter GalleryQualificationTests
+      - name: Gallery cells with the native Swift-Typography provider
+        run: |
+          TYPOGRAPHY_GALLERY_PROVIDER=native TYPOGRAPHY_GALLERY_STUDY=/tmp/gallery-study TYPOGRAPHY_GALLERY_OUT=/tmp/gallery-linux-native \
+            swift test --filter GalleryQualificationTests
+          python3 Tools/compare_gallery_hosts.py /tmp/gallery-linux /tmp/gallery-linux-native --any-provider
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-linux-native
+          path: /tmp/gallery-linux-native
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: gallery-study
@@ -67,6 +77,18 @@ jobs:
           TYPOGRAPHY_GALLERY_STUDY="$RUNNER_TEMP/gallery-study" TYPOGRAPHY_GALLERY_OUT="$RUNNER_TEMP/gallery-apple" \
             swift test --filter GalleryQualificationTests
           ls "$RUNNER_TEMP/gallery-apple"/*.pdf
+      - name: Gallery cells with the native Swift-Typography provider (CoreText), with PDF
+        run: |
+          rm -rf "$RUNNER_TEMP/gallery-apple-native"
+          TYPOGRAPHY_GALLERY_PROVIDER=native TYPOGRAPHY_GALLERY_STUDY="$RUNNER_TEMP/gallery-study" \
+            TYPOGRAPHY_GALLERY_OUT="$RUNNER_TEMP/gallery-apple-native" swift test --filter GalleryQualificationTests
+          python3 Tools/compare_gallery_hosts.py "$RUNNER_TEMP/gallery-apple" "$RUNNER_TEMP/gallery-apple-native" --any-provider \
+            --pdf "$RUNNER_TEMP/gallery-apple-native"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-apple-native
+          path: ${{ runner.temp }}/gallery-apple-native
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: gallery-apple

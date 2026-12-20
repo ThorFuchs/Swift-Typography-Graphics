@@ -1,9 +1,17 @@
 # Native font provider: handoff for #5
 
-Status: preparation only. No native provider is implemented here until Swift-Typography exports
-an agreed public API that passes Apple and Linux qualification (see
-[#5](https://github.com/ThorFuchs/Swift-Typography-Graphics/issues/5) and the control tower in
-Swift-Fonts#7). This note fixes where it plugs in and how it is accepted.
+Status: candidate. `NativeFontProvider` (`Sources/TypographyGraphics/NativeFontProvider.swift`)
+implements the seam over Swift-Typography's public glyph geometry (CT-T01I,
+[Swift-Typography#21](https://github.com/ThorFuchs/Swift-Typography/pull/21)), pinned by revision
+until the release train. See [#5](https://github.com/ThorFuchs/Swift-Typography-Graphics/issues/5)
+and the control tower in Swift-Fonts#7. This note fixes where it plugs in and how it is accepted.
+
+The provider computes on demand, so `FontOutlineProvider` gains
+`snapshot(for:scalars:)` (default: the complete snapshot). The renderer passes the scalars of
+the R0 scalar profiles (anatomy, grid, family grid, font card, alphabet, numerals). Other
+profiles keep the snapshot path; `snapshot(for:)` without scalars is refused natively.
+References are read as Swift-Fonts selectors (`.familyID` on request), and the SHA-256 and face
+index must name a runtime face of that family exactly.
 
 ## Seam
 

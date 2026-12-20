@@ -62,6 +62,7 @@ final class TypographyDiagramsTests: XCTestCase {
         let descriptor = try XCTUnwrap(registry.descriptor(for: .typography))
         XCTAssertEqual(descriptor.sourceFormat, .json)
         XCTAssertEqual(descriptor.upstreamVersion, "fixture-1")
+        XCTAssertEqual(descriptor.engineVersion, "typography-graphics-0.1.0+fixture-1")
         XCTAssertEqual(descriptor.maximumSourceLength, 65_536)
         XCTAssertFalse(descriptor.supportsDarkAppearance)
         XCTAssertFalse(registry.isLoaded(.typography))

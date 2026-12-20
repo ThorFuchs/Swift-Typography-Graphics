@@ -25,7 +25,7 @@ jobs:
           swift --version
           swift --version | grep -E 'Swift version 6\.4'
           apt-get update
-          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b fonts-dejavu-core
+          apt-get install -y --no-install-recommends python3 python3-venv libharfbuzz0b pkg-config libharfbuzz-dev libfreetype-dev fonts-dejavu-core
           python3 -m venv /tmp/ty02-venv
           /tmp/ty02-venv/bin/pip install -r Tools/requirements.txt
       - name: Swift tests
