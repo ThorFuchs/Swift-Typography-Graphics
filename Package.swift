@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         // Wave 2 candidate: Swift-Typography PR #21 + availability per projection (Fonts 8411d3c) by revision, for
         // the native provider. Integration pin only; return to semver after the release train.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "d163a6e1fe806a431aaa76297139e87ee5729997"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "119a54f6582539db2d00733ba2d2c924aabbff6d"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", .upToNextMinor(from: "0.3.1")),
     ],
     targets: [
