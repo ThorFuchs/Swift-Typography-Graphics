@@ -138,6 +138,14 @@ default instance, mono outlines; color glyphs and missing glyphs fail closed.
 Header and metadata labels remain generic sans-serif editorial placeholders,
 not shared design-token-qualified text.
 
+## Releases
+
+The version is in [VERSION](VERSION). Merging a pull request that changes it lets
+`.github/workflows/release.yml` create the tag and the GitHub release. Depend on the
+package with `.package(url: "https://github.com/ThorFuchs/Swift-Typography-Graphics.git", .upToNextMinor(from: "0.1.0"))`
+and use `TypographyDiagrams` for the DiagramKit engine. 0.1.0 depends on Swift-Typography 0.2
+and Swift-DiagramKit 0.3.
+
 ## Qualify
 
 Run `Tools/qualify_ty01.py FIRST.ttf CUT.ttf SECOND.ttf --out NEW_DIR --native`
