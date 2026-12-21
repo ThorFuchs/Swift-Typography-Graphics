@@ -10,8 +10,8 @@ let package = Package(
         .executable(name: "typography-atlas", targets: ["TypographyAtlas"])
     ],
     dependencies: [
-        // Swift-Typography 0.2.0 = the former integration pin 119a54f on Swift-Fonts 0.3.0.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.2.0")),
+        // Swift-Typography 0.3.x on Swift-Fonts 0.3.x.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", .upToNextMinor(from: "0.3.0")),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", .upToNextMinor(from: "0.3.1")),
     ],
     targets: [
