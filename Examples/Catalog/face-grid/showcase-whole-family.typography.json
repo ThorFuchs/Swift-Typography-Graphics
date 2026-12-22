@@ -1,0 +1,49 @@
+{
+  "profile": "typography.comparison.face-grid",
+  "data": {
+    "fonts": [
+      {
+        "ref": "sans.source",
+        "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "02607dc31274d1589a996b8a78e71f256f56d1633a797fe8103dbd8fa9893db6",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "81204ed282543df2d93db214c98b5ec1c9ce735c4c82e4323d5ae5ee69c6b8b7",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "05e97d9adc01059607e97b167a68afb25680db904db7aba831dc2510f14b6515",
+        "faceIndex": 0
+      }
+    ],
+    "sample": {
+      "kind": "text",
+      "value": "Quay & Garden, 1896"
+    }
+  },
+  "properties": {
+    "emSize": 64
+  }
+}

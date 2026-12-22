@@ -62,7 +62,7 @@ final class TypographyDiagramsTests: XCTestCase {
         let descriptor = try XCTUnwrap(registry.descriptor(for: .typography))
         XCTAssertEqual(descriptor.sourceFormat, .json)
         XCTAssertEqual(descriptor.upstreamVersion, "fixture-1")
-        XCTAssertEqual(descriptor.engineVersion, "typography-graphics-0.2.0+fixture-1")
+        XCTAssertEqual(descriptor.engineVersion, "typography-graphics-0.3.0+fixture-1")
         XCTAssertEqual(descriptor.maximumSourceLength, 65_536)
         XCTAssertFalse(descriptor.supportsDarkAppearance)
         XCTAssertFalse(registry.isLoaded(.typography))
@@ -196,7 +196,7 @@ final class TypographyDiagramsTests: XCTestCase {
         #if canImport(CoreGraphics) && canImport(CoreText)
         let artwork = try await registry.render(grid)
         XCTAssertEqual(registry.cached(grid), .success(artwork))
-        XCTAssertEqual(artwork.engineVersion, "typography-graphics-0.2.0+fixture-1")
+        XCTAssertEqual(artwork.engineVersion, "typography-graphics-0.3.0+fixture-1")
         try Self.checkPDF(artwork)
         #else
         do { _ = try await registry.render(grid); XCTFail("expected no PDF") } catch let error as DiagramError {

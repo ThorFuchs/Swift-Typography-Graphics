@@ -1,0 +1,17 @@
+{
+  "profile": "typography.identity.pangram",
+  "data": {
+    "font": {
+      "ref": "sans.source",
+      "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+      "faceIndex": 0
+    },
+    "sample": {
+      "kind": "text",
+      "value": "The five boxing wizards jump quickly."
+    }
+  },
+  "properties": {
+    "emSize": 84
+  }
+}

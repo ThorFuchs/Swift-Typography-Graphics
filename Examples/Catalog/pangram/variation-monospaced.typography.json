@@ -1,0 +1,17 @@
+{
+  "profile": "typography.identity.pangram",
+  "data": {
+    "font": {
+      "ref": "mono.default",
+      "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+      "faceIndex": 0
+    },
+    "sample": {
+      "kind": "text",
+      "value": "Pack my box with five dozen liquor jugs."
+    }
+  },
+  "properties": {
+    "emSize": 44
+  }
+}

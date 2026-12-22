@@ -1,0 +1,22 @@
+{
+  "profile": "typography.comparison.face-grid",
+  "data": {
+    "fonts": [
+      {
+        "ref": "sans.source",
+        "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+        "faceIndex": 0
+      }
+    ],
+    "sample": {
+      "kind": "preset",
+      "value": "sample.mixed-case"
+    }
+  },
+  "properties": {}
+}

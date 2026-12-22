@@ -1,0 +1,37 @@
+{
+  "profile": "typography.repertoire.glyph-grid",
+  "data": {
+    "font": {
+      "ref": "mono.default",
+      "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+      "faceIndex": 0
+    },
+    "scalars": [
+      "U+0031",
+      "U+006C",
+      "U+0049",
+      "U+007C",
+      "U+0030",
+      "U+004F",
+      "U+006F",
+      "U+00B0",
+      "U+0035",
+      "U+0053",
+      "U+0038",
+      "U+0042",
+      "U+0032",
+      "U+005A",
+      "U+0060",
+      "U+0027",
+      "U+0022",
+      "U+002D",
+      "U+2013",
+      "U+2014"
+    ]
+  },
+  "properties": {
+    "emSize": 72,
+    "columns": 5,
+    "showCodepoints": true
+  }
+}

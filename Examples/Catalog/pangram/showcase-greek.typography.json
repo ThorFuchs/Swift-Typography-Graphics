@@ -1,0 +1,19 @@
+{
+  "profile": "typography.identity.pangram",
+  "data": {
+    "font": {
+      "ref": "sans.source",
+      "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+      "faceIndex": 0
+    },
+    "sample": {
+      "kind": "text",
+      "value": "Ξεσκεπάζω την ψυχοφθόρα βδελυγμία.",
+      "language": "el",
+      "script": "Grek"
+    }
+  },
+  "properties": {
+    "emSize": 80
+  }
+}

@@ -93,7 +93,7 @@ public struct TypographyDrawing: Sendable {
 public final class TypographyDiagramEngine: DiagramEngine {
     /// The version of the engine's output. It changes whenever the artwork for an equal request
     /// and equal font evidence can change.
-    public nonisolated static let engineVersion = "typography-graphics-0.2.0"
+    public nonisolated static let engineVersion = "typography-graphics-0.3.0"
     /// The package that provides the engine.
     public nonisolated static let packageName = "Swift-Typography-Graphics"
     /// The longest source, in UTF-8 bytes; the limit of `SpecimenRequest.decodeJSON`.

@@ -98,9 +98,14 @@ public struct TypographyRenderer: Sendable {
         }
     }
 
-    private func resolve(_ ref: FontReference, scalars: [String]? = nil) throws -> FontSnapshot {
+    private func resolve(_ ref: FontReference, scalars: [String]) throws -> FontSnapshot {
+        try resolve(ref, FontEvidence(scalars: scalars))
+    }
+
+    /// Without `evidence` the provider must hold a complete prepared snapshot.
+    private func resolve(_ ref: FontReference, _ evidence: FontEvidence? = nil) throws -> FontSnapshot {
         try ref.validate()
-        let snapshot = try scalars.map { try provider.snapshot(for: ref, scalars: $0) } ?? provider.snapshot(for: ref)
+        let snapshot = try evidence.map { try provider.snapshot(for: ref, evidence: $0) } ?? provider.snapshot(for: ref)
         try snapshot.validate()
         guard snapshot.identity == ref else { throw TypographyError.fontIdentityMismatch(ref.ref) }
         return snapshot
@@ -326,11 +331,11 @@ extension TypographyRenderer {
         let em = p.emSize ?? 68
         func validSize(_ n: Double) -> Bool { n.isFinite && (16...512).contains(n) }
         guard validSize(em) else { throw TypographyError.invalidRequest("emSize 16...512 px.") }
-        func oneFont() throws -> FontSnapshot {
+        func oneFont(_ key: ShapingKey) throws -> FontSnapshot {
             guard d.fonts == nil, let ref = d.font, d.roles == nil, d.superfamily == nil else {
                 throw TypographyError.invalidRequest("Expected one exact font.")
             }
-            return try resolve(ref)
+            return try resolve(ref, FontEvidence(runs: [key]))
         }
         func sampleOr(_ preset: String) throws -> ShapingKey {
             try (d.sample ?? TextSample(kind: .preset, value: preset)).resolved()
@@ -352,8 +357,8 @@ extension TypographyRenderer {
         switch request.profile {
         case .pangram, .fontCard:
             guard d.sizes == nil else { throw TypographyError.invalidRequest("Unexpected size series.") }
-            let font = try oneFont()
             let key = try sampleOr(request.profile == .pangram ? "sample.pangram.en" : "sample.mixed-case")
+            let font = try oneFont(key)
             rows = [try row(font, key, em, font.family + " / " + font.style)]
             title = request.profile == .pangram ? "Pangram" : "Font card"
         case .familyGrid, .faceGrid, .superfamily:
@@ -367,7 +372,8 @@ extension TypographyRenderer {
                     throw TypographyError.invalidRequest("Duplicate comparison face.")
                 }
             }
-            let fonts = try refs.map { try resolve($0) }
+            let key = try sampleOr("sample.mixed-case")
+            let fonts = try refs.map { try resolve($0, FontEvidence(runs: [key])) }
             if request.profile == .faceGrid {
                 guard fonts.allSatisfy({ $0.family == fonts[0].family }) else {
                     throw TypographyError.invalidRequest("face-grid requires a common font family.")
@@ -382,7 +388,6 @@ extension TypographyRenderer {
                 guard d.superfamily == nil else { throw TypographyError.invalidRequest("Unexpected group.") }
                 title = request.profile == .faceGrid ? "Face comparison — equal em" : "Family comparison — equal em"
             }
-            let key = try sampleOr("sample.mixed-case")
             rows = try fonts.map { try row($0, key, em, $0.family + " / " + $0.style) }
         case .waterfall:
             guard p.emSize == nil, let sizes = d.sizes, (2...12).contains(sizes.count),
@@ -390,7 +395,7 @@ extension TypographyRenderer {
                   zip(sizes, sizes.dropFirst()).allSatisfy({ $0.0 < $0.1 }) else {
                 throw TypographyError.invalidRequest("waterfall requires 2...12 strictly increasing px sizes.")
             }
-            let font = try oneFont(), key = try sampleOr("sample.pangram.en")
+            let key = try sampleOr("sample.pangram.en"), font = try oneFont(key)
             rows = try sizes.map { try row(font, key, $0, "") }
             title = "Waterfall / " + font.family
         case .typeScale:
@@ -401,8 +406,8 @@ extension TypographyRenderer {
                 throw TypographyError.invalidRequest("type-scale requires 1...12 distinct roles.")
             }
             rows = try roles.map { role in
-                let font = try resolve(role.font)
                 let key = try role.sample.resolved()
+                let font = try resolve(role.font, FontEvidence(runs: [key]))
                 return try row(font, key, role.size, role.role + " / " + font.family, role.lineHeight)
             }
             title = "Type scale"
@@ -473,8 +478,9 @@ extension TypographyRenderer {
                   d.unicodeVersion == UnicodeRepertoire.version, p.normalization == nil, p.showHandles == nil else {
                 throw TypographyError.invalidRequest("unicode-block requires font, block and pinned Unicode version.")
             }
-            return try unicodeAtlas(font: resolve(ref), block: UnicodeRepertoire.block(id),
-                                    page: p.page ?? 1, rows: p.rowsPerPage ?? 8, em: em)
+            let block = try UnicodeRepertoire.block(id), page = p.page ?? 1, rows = p.rowsPerPage ?? 8
+            let scalars = try block.page(page, rows: rows).filter(block.isEligible).map(ScalarCode.canonical)
+            return try unicodeAtlas(font: resolve(ref, scalars: scalars), block: block, page: page, rows: rows, em: em)
         case .coverageMatrix:
             guard d.font == nil, d.glyph == nil, d.block == nil,
                   d.unicodeVersion == UnicodeRepertoire.version, let refs = d.fonts,
@@ -482,33 +488,34 @@ extension TypographyRenderer {
                   p.emSize == nil, p.page == nil, p.rowsPerPage == nil, p.normalization == nil, p.showHandles == nil else {
                 throw TypographyError.invalidRequest("coverage-matrix requires fonts, distinct blocks and pinned Unicode version.")
             }
-            return try coverageMatrix(fonts: resolveDistinct(refs, minimum: 1), blocks: ids.map(UnicodeRepertoire.block))
+            let blocks = try ids.map(UnicodeRepertoire.block)
+            return try coverageMatrix(fonts: resolveDistinct(refs, minimum: 1, FontEvidence(blocks: ids)), blocks: blocks)
         case .outlinePoints:
             guard let ref = d.font, d.fonts == nil, let code = d.glyph,
                   d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
                   p.page == nil, p.rowsPerPage == nil, p.normalization == nil else {
                 throw TypographyError.invalidRequest("outline-points requires font and glyph.")
             }
-            return try outlineStudy(font: resolve(ref), scalar: code, em: em, showHandles: p.showHandles ?? true)
+            return try outlineStudy(font: resolve(ref, scalars: [code]), scalar: code, em: em, showHandles: p.showHandles ?? true)
         case .proportions:
             guard d.font == nil, let refs = d.fonts, let code = d.glyph,
                   d.block == nil, d.blocks == nil, d.unicodeVersion == nil,
                   p.page == nil, p.rowsPerPage == nil, p.showHandles == nil else {
                 throw TypographyError.invalidRequest("proportions requires fonts and glyph.")
             }
-            return try proportions(fonts: resolveDistinct(refs, minimum: 2), scalar: code, target: em,
+            return try proportions(fonts: resolveDistinct(refs, minimum: 2, FontEvidence(scalars: [code])), scalar: code, target: em,
                                    normalization: p.normalization ?? .equalEm)
         default:
             throw TypographyError.profileNotImplemented(request.profile)
         }
     }
 
-    private func resolveDistinct(_ refs: [FontReference], minimum: Int) throws -> [FontSnapshot] {
+    private func resolveDistinct(_ refs: [FontReference], minimum: Int, _ evidence: FontEvidence) throws -> [FontSnapshot] {
         guard (minimum...8).contains(refs.count) else { throw TypographyError.invalidRequest("Invalid font count.") }
         for (i, ref) in refs.enumerated() {
             guard !refs.prefix(i).contains(ref) else { throw TypographyError.invalidRequest("Duplicate font.") }
         }
-        return try refs.map { try resolve($0) }
+        return try refs.map { try resolve($0, evidence) }
     }
 
     private func unicodeAtlas(font: FontSnapshot, block: UnicodeBlock, page: Int, rows: Int, em: Double) throws -> String {
@@ -731,14 +738,14 @@ extension TypographyRenderer {
         guard em.isFinite, (16...512).contains(em) else {
             throw TypographyError.invalidRequest("emSize 16...512 px.")
         }
-        let font = try resolve(ref)
         if request.profile == .spacing {
             guard d.sample == nil, d.samples == nil, d.trials == nil, let scalars = d.scalars,
                   (1...8).contains(scalars.count), Set(scalars).count == scalars.count else {
                 throw TypographyError.invalidRequest("spacing requires 1...8 distinct scalars.")
             }
-            return try spacingStudy(font: font, scalars: scalars, em: em)
+            return try spacingStudy(font: resolve(ref, scalars: scalars), scalars: scalars, em: em)
         }
+        let font = try resolve(ref)
         guard d.scalars == nil, let inventory = font.layoutFeatures else {
             throw TypographyError.invalidSnapshot("Feature studies require complete face-level layout inventory.")
         }

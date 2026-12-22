@@ -1,0 +1,39 @@
+{
+  "profile": "typography.comparison.family-grid",
+  "data": {
+    "fonts": [
+      {
+        "ref": "sans.source",
+        "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "02607dc31274d1589a996b8a78e71f256f56d1633a797fe8103dbd8fa9893db6",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+        "faceIndex": 0
+      },
+      {
+        "ref": "sans.source",
+        "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+        "faceIndex": 0
+      }
+    ],
+    "scalars": [
+      "U+0052",
+      "U+0061",
+      "U+0067",
+      "U+0065",
+      "U+0026",
+      "U+0035"
+    ]
+  },
+  "properties": {
+    "emSize": 80,
+    "showCodepoints": false
+  }
+}

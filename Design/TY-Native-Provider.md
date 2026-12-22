@@ -6,10 +6,13 @@ implements the seam over Swift-Typography's public glyph geometry (CT-T01I,
 until the release train. See [#5](https://github.com/ThorFuchs/Swift-Typography-Graphics/issues/5)
 and the control tower in Swift-Fonts#7. This note fixes where it plugs in and how it is accepted.
 
-The provider computes on demand, so `FontOutlineProvider` gains
-`snapshot(for:scalars:)` (default: the complete snapshot). The renderer passes the scalars of
-the R0 scalar profiles (anatomy, grid, family grid, font card, alphabet, numerals). Other
-profiles keep the snapshot path; `snapshot(for:)` without scalars is refused natively.
+The provider computes on demand, so `FontOutlineProvider` has `snapshot(for:evidence:)` (default:
+the complete snapshot). `FontEvidence` names the scalars, the runs to shape and the Unicode
+blocks a specimen needs. Sixteen profiles draw natively this way: the scalar and geometry
+profiles, default-feature runs (pangram, waterfall, type scale and the comparisons), the Unicode
+block and the coverage matrix. Explicit features, axes and colour keep the snapshot path;
+`snapshot(for:)` without evidence is refused natively. Latin runs are shaped as English and
+Greek runs as Greek; other languages are refused, because Swift-Typography takes no language yet.
 References are read as Swift-Fonts selectors (`.familyID` on request), and the SHA-256 and face
 index must name a runtime face of that family exactly.
 

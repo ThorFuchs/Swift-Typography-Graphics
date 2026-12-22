@@ -80,7 +80,8 @@ let artwork = try await registry.render(DiagramRequest(language: language, sourc
 
 - Fonts come from a `FontOutlineProvider` with exact identities and no fallback. The provider
   version names its evidence and goes into the descriptor's `upstreamVersion` and the artwork's
-  `engineVersion`. Today the provider is `SnapshotFontProvider`; the native provider follows in #5.
+  `engineVersion`. `NativeFontProvider` draws 16 profiles from the
+  fonts Swift-Fonts links; `SnapshotFontProvider` draws all 25 from prepared snapshots.
 - The SVG is the renderer's own. The PDF draws the same scene with CoreGraphics: one page of the
   SVG's size, glyph outlines as vector paths and labels in Helvetica. Its keywords record the
   engine, provider and every face (`face=ref@sha256#index`). Linux keeps the SVG through
@@ -142,8 +143,8 @@ not shared design-token-qualified text.
 
 The version is in [VERSION](VERSION). Merging a pull request that changes it lets
 `.github/workflows/release.yml` create the tag and the GitHub release. Depend on the
-package with `.package(url: "https://github.com/ThorFuchs/Swift-Typography-Graphics.git", .upToNextMinor(from: "0.2.0"))`
-and use `TypographyDiagrams` for the DiagramKit engine. 0.2.0 depends on Swift-Typography 0.3
+package with `.package(url: "https://github.com/ThorFuchs/Swift-Typography-Graphics.git", .upToNextMinor(from: "0.3.0"))`
+and use `TypographyDiagrams` for the DiagramKit engine. 0.3.0 depends on Swift-Typography 0.3
 and Swift-DiagramKit 0.3.
 
 ## Qualify
