@@ -1,0 +1,106 @@
+{
+  "profile": "typography.comparison.type-scale",
+  "data": {
+    "roles": [
+      {
+        "role": "Page title",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+          "faceIndex": 0
+        },
+        "size": 44,
+        "sample": {
+          "kind": "text",
+          "value": "Energy today"
+        },
+        "lineHeight": 52
+      },
+      {
+        "role": "Panel title",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+          "faceIndex": 0
+        },
+        "size": 24,
+        "sample": {
+          "kind": "text",
+          "value": "Rooftop panels"
+        },
+        "lineHeight": 32
+      },
+      {
+        "role": "Key figure",
+        "font": {
+          "ref": "mono.default",
+          "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+          "faceIndex": 0
+        },
+        "size": 64,
+        "sample": {
+          "kind": "text",
+          "value": "18.42 kWh"
+        },
+        "lineHeight": 72
+      },
+      {
+        "role": "Delta",
+        "font": {
+          "ref": "mono.default",
+          "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+          "faceIndex": 0
+        },
+        "size": 22,
+        "sample": {
+          "kind": "text",
+          "value": "+2.10 since noon"
+        },
+        "lineHeight": 28
+      },
+      {
+        "role": "Body",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+          "faceIndex": 0
+        },
+        "size": 18,
+        "sample": {
+          "kind": "text",
+          "value": "Output peaked just after one, before the clouds arrived."
+        },
+        "lineHeight": 28
+      },
+      {
+        "role": "Table cell",
+        "font": {
+          "ref": "mono.default",
+          "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+          "faceIndex": 0
+        },
+        "size": 16,
+        "sample": {
+          "kind": "text",
+          "value": "13:00  3.94  14:00  2.71"
+        },
+        "lineHeight": 24
+      },
+      {
+        "role": "Footnote",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+          "faceIndex": 0
+        },
+        "size": 16,
+        "sample": {
+          "kind": "text",
+          "value": "Readings every five minutes"
+        },
+        "lineHeight": 22
+      }
+    ]
+  },
+  "properties": {}
+}

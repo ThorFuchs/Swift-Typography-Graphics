@@ -477,6 +477,556 @@
           ]
         }
       ]
+    },
+    {
+      "id": "pangram",
+      "title": "Pangram",
+      "symbol": "text.quote",
+      "summary": "A sentence that uses the whole alphabet, set in one face.",
+      "examples": [
+        {
+          "file": "pangram/simple-quick-brown-fox.typography.json",
+          "tier": "simple",
+          "title": "The quick brown fox",
+          "summary": "The classic English pangram in the regular cut.",
+          "features": [
+            "shaped line",
+            "default sample"
+          ],
+          "darkSafe": false,
+          "size": [
+            1337.776,
+            252.168
+          ]
+        },
+        {
+          "file": "pangram/advanced-boxing-wizards.typography.json",
+          "tier": "advanced",
+          "title": "Boxing wizards in bold",
+          "summary": "A shorter pangram at display size, where kerning shows.",
+          "features": [
+            "own text",
+            "kerning",
+            "display size"
+          ],
+          "darkSafe": false,
+          "size": [
+            1448.068,
+            273.384
+          ]
+        },
+        {
+          "file": "pangram/showcase-greek.typography.json",
+          "tier": "showcase",
+          "title": "A Greek line with accents",
+          "summary": "Greek capitals and accented small letters, shaped as a Greek run in the italic cut.",
+          "features": [
+            "Greek script",
+            "accents",
+            "italic"
+          ],
+          "darkSafe": false,
+          "size": [
+            1305.2,
+            268.08
+          ]
+        },
+        {
+          "file": "pangram/variation-monospaced.typography.json",
+          "title": "Monospaced: every letter the same width",
+          "summary": "The same sentence in a face with one advance for all letters.",
+          "features": [
+            "fixed advance",
+            "own text"
+          ],
+          "darkSafe": false,
+          "size": [
+            1095.25,
+            213.133
+          ]
+        }
+      ]
+    },
+    {
+      "id": "waterfall",
+      "title": "Waterfall",
+      "symbol": "textformat.size",
+      "summary": "One line of text in rising sizes.",
+      "examples": [
+        {
+          "file": "waterfall/simple-text-sizes.typography.json",
+          "tier": "simple",
+          "title": "From caption to headline",
+          "summary": "The default pangram in six sizes.",
+          "features": [
+            "size series",
+            "one face"
+          ],
+          "darkSafe": false,
+          "size": [
+            963.136,
+            668.68
+          ]
+        },
+        {
+          "file": "waterfall/advanced-figures-in-mono.typography.json",
+          "tier": "advanced",
+          "title": "Figures in a table face",
+          "summary": "Dates and amounts from small to large in Cascadia Mono.",
+          "features": [
+            "figures",
+            "fixed advance",
+            "own text"
+          ],
+          "darkSafe": false,
+          "size": [
+            851.5,
+            544.992
+          ]
+        },
+        {
+          "file": "waterfall/showcase-display-scale.typography.json",
+          "tier": "showcase",
+          "title": "A headline grows up",
+          "summary": "One short headline across nine sizes, from label to poster.",
+          "features": [
+            "nine sizes",
+            "display range",
+            "bold"
+          ],
+          "darkSafe": false,
+          "size": [
+            879.04,
+            1148.638
+          ]
+        }
+      ]
+    },
+    {
+      "id": "face-grid",
+      "title": "Face grid",
+      "symbol": "list.bullet.rectangle",
+      "summary": "The cuts of one family with the same words.",
+      "examples": [
+        {
+          "file": "face-grid/simple-roman-and-italic.typography.json",
+          "tier": "simple",
+          "title": "Roman and italic",
+          "summary": "The upright and the slanted cut of Source Sans 3.",
+          "features": [
+            "two cuts",
+            "equal em"
+          ],
+          "darkSafe": false,
+          "size": [
+            520.0,
+            416.336
+          ]
+        },
+        {
+          "file": "face-grid/advanced-four-weights.typography.json",
+          "tier": "advanced",
+          "title": "Four upright weights",
+          "summary": "Regular, medium, semibold and bold with one word.",
+          "features": [
+            "four weights",
+            "own text",
+            "line length"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.08,
+            765.888
+          ]
+        },
+        {
+          "file": "face-grid/showcase-whole-family.typography.json",
+          "tier": "showcase",
+          "title": "All seven cuts",
+          "summary": "Every bundled cut of Source Sans 3 with a phrase that mixes capitals, figures and an ampersand.",
+          "features": [
+            "seven cuts",
+            "italics",
+            "figures"
+          ],
+          "darkSafe": false,
+          "size": [
+            652.48,
+            1200.048
+          ]
+        }
+      ]
+    },
+    {
+      "id": "type-scale",
+      "title": "Type scale",
+      "symbol": "textformat.size.larger",
+      "summary": "The text roles of a design with their face, size and line height.",
+      "examples": [
+        {
+          "file": "type-scale/simple-three-roles.typography.json",
+          "tier": "simple",
+          "title": "Title, body, caption",
+          "summary": "The smallest useful scale.",
+          "features": [
+            "three roles",
+            "line height"
+          ],
+          "darkSafe": false,
+          "size": [
+            547.32,
+            415.04
+          ]
+        },
+        {
+          "file": "type-scale/advanced-article.typography.json",
+          "tier": "advanced",
+          "title": "An article page",
+          "summary": "Five roles in three weights and an italic.",
+          "features": [
+            "five roles",
+            "weights",
+            "italic"
+          ],
+          "darkSafe": false,
+          "size": [
+            572.782,
+            658.512
+          ]
+        },
+        {
+          "file": "type-scale/showcase-dashboard.typography.json",
+          "tier": "showcase",
+          "title": "A dashboard",
+          "summary": "Seven roles that mix a sans serif for words with a monospaced face for values.",
+          "features": [
+            "seven roles",
+            "two families",
+            "values"
+          ],
+          "darkSafe": false,
+          "size": [
+            520.0,
+            872.719
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outline-points",
+      "title": "Outline points",
+      "symbol": "point.topleft.down.to.point.bottomright.curvepath",
+      "summary": "The points and handles that draw one glyph.",
+      "examples": [
+        {
+          "file": "outline-points/simple-letter-o.typography.json",
+          "tier": "simple",
+          "title": "Curves of an o",
+          "summary": "Two contours, with the handles that bend them.",
+          "features": [
+            "end points",
+            "handles"
+          ],
+          "darkSafe": false,
+          "size": [
+            620.0,
+            360.0
+          ]
+        },
+        {
+          "file": "outline-points/advanced-letter-a.typography.json",
+          "tier": "advanced",
+          "title": "Bowl and stem of an a",
+          "summary": "Straight and curved segments meet in the double-storey a.",
+          "features": [
+            "joins",
+            "handles",
+            "larger em"
+          ],
+          "darkSafe": false,
+          "size": [
+            620.0,
+            406.3
+          ]
+        },
+        {
+          "file": "outline-points/showcase-ampersand.typography.json",
+          "tier": "showcase",
+          "title": "The ampersand up close",
+          "summary": "A dense glyph of the bold italic with its whole control polygon.",
+          "features": [
+            "control polygon",
+            "bold italic",
+            "display size"
+          ],
+          "darkSafe": false,
+          "size": [
+            620.0,
+            536.112
+          ]
+        },
+        {
+          "file": "outline-points/variation-no-handles.typography.json",
+          "title": "Without handles: a figure eight",
+          "summary": "Only the end points of the segments.",
+          "features": [
+            "end points only",
+            "figure"
+          ],
+          "darkSafe": false,
+          "size": [
+            620.0,
+            446.641
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proportions",
+      "title": "Proportions",
+      "symbol": "aspectratio",
+      "summary": "One glyph in several faces, measured against a common height.",
+      "examples": [
+        {
+          "file": "proportions/simple-two-faces.typography.json",
+          "tier": "simple",
+          "title": "Sans and mono",
+          "summary": "The letter n in both families at the same em.",
+          "features": [
+            "equal em",
+            "ink box"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.0,
+            331.109
+          ]
+        },
+        {
+          "file": "proportions/advanced-same-x-height.typography.json",
+          "tier": "advanced",
+          "title": "Made equal by x-height",
+          "summary": "Three faces scaled until their small letters are equally tall.",
+          "features": [
+            "x-height",
+            "effective em",
+            "three faces"
+          ],
+          "darkSafe": false,
+          "size": [
+            743.024,
+            382.889
+          ]
+        },
+        {
+          "file": "proportions/showcase-weights-by-cap-height.typography.json",
+          "tier": "showcase",
+          "title": "How a G gains weight",
+          "summary": "Four weights of the capital G at one cap height: the ink grows, the height stays.",
+          "features": [
+            "cap height",
+            "four weights",
+            "measured widths"
+          ],
+          "darkSafe": false,
+          "size": [
+            1031.0,
+            420.667
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spacing",
+      "title": "Spacing",
+      "symbol": "arrow.left.and.right",
+      "summary": "Advance width and side bearings of single glyphs.",
+      "examples": [
+        {
+          "file": "spacing/simple-n-and-o.typography.json",
+          "tier": "simple",
+          "title": "The two reference letters",
+          "summary": "Type designers space n and o first.",
+          "features": [
+            "side bearings",
+            "advance"
+          ],
+          "darkSafe": false,
+          "size": [
+            680.0,
+            424.9
+          ]
+        },
+        {
+          "file": "spacing/advanced-diagonals.typography.json",
+          "tier": "advanced",
+          "title": "Letters with open sides",
+          "summary": "Diagonals and arms sit closer to the edge than stems.",
+          "features": [
+            "diagonals",
+            "five letters"
+          ],
+          "darkSafe": false,
+          "size": [
+            1118.0,
+            411.64
+          ]
+        },
+        {
+          "file": "spacing/showcase-overhang.typography.json",
+          "tier": "showcase",
+          "title": "Italic overhang",
+          "summary": "Italic letters lean out of their own width.",
+          "features": [
+            "negative bearings",
+            "italic",
+            "eight letters"
+          ],
+          "darkSafe": false,
+          "size": [
+            1760.0,
+            398.38
+          ]
+        },
+        {
+          "file": "spacing/variation-monospaced.typography.json",
+          "title": "Monospaced: one width for all",
+          "summary": "Narrow and wide letters share the same advance.",
+          "features": [
+            "fixed advance",
+            "narrow and wide"
+          ],
+          "darkSafe": false,
+          "size": [
+            1332.0,
+            365.453
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unicode-block",
+      "title": "Unicode block",
+      "symbol": "tablecells",
+      "summary": "A code chart: which characters of a block a face contains.",
+      "examples": [
+        {
+          "file": "unicode-block/simple-basic-latin.typography.json",
+          "tier": "simple",
+          "title": "Basic Latin",
+          "summary": "The first block of Unicode in the regular cut.",
+          "features": [
+            "code chart",
+            "mapped and excluded"
+          ],
+          "darkSafe": false,
+          "size": [
+            1328.0,
+            910.0
+          ]
+        },
+        {
+          "file": "unicode-block/advanced-greek-and-coptic.typography.json",
+          "tier": "advanced",
+          "title": "Greek and Coptic",
+          "summary": "Greek is covered, Coptic letters are missing.",
+          "features": [
+            "missing characters",
+            "reserved positions",
+            "page rows"
+          ],
+          "darkSafe": false,
+          "size": [
+            1328.0,
+            988.624
+          ]
+        },
+        {
+          "file": "unicode-block/showcase-box-drawing.typography.json",
+          "tier": "showcase",
+          "title": "Box drawing in Cascadia Mono",
+          "summary": "A full block of lines, corners and crossings that a terminal needs.",
+          "features": [
+            "complete block",
+            "symbols",
+            "larger em"
+          ],
+          "darkSafe": false,
+          "size": [
+            1328.0,
+            1092.875
+          ]
+        },
+        {
+          "file": "unicode-block/variation-second-page.typography.json",
+          "title": "Second page: Latin Extended Additional",
+          "summary": "The lower half of a long block, with the Vietnamese letters.",
+          "features": [
+            "paging",
+            "accented letters"
+          ],
+          "darkSafe": false,
+          "size": [
+            1328.0,
+            896.224
+          ]
+        }
+      ]
+    },
+    {
+      "id": "coverage-matrix",
+      "title": "Coverage matrix",
+      "symbol": "checklist",
+      "summary": "How much of several Unicode blocks each face contains.",
+      "examples": [
+        {
+          "file": "coverage-matrix/simple-latin.typography.json",
+          "tier": "simple",
+          "title": "Latin in two families",
+          "summary": "Four Latin blocks, counted from the character map.",
+          "features": [
+            "four blocks",
+            "percentages"
+          ],
+          "darkSafe": false,
+          "size": [
+            760.0,
+            434.0
+          ]
+        },
+        {
+          "file": "coverage-matrix/advanced-scripts-and-marks.typography.json",
+          "tier": "advanced",
+          "title": "Letters beyond English",
+          "summary": "Greek, combining marks and extended Latin across three faces.",
+          "features": [
+            "Greek",
+            "combining marks",
+            "three faces"
+          ],
+          "darkSafe": false,
+          "size": [
+            878.0,
+            501.0
+          ]
+        },
+        {
+          "file": "coverage-matrix/showcase-symbols.typography.json",
+          "tier": "showcase",
+          "title": "Who has the symbols?",
+          "summary": "Ten symbol blocks show where the text face stops and the terminal face goes on.",
+          "features": [
+            "ten blocks",
+            "symbols",
+            "gaps"
+          ],
+          "darkSafe": false,
+          "size": [
+            878.0,
+            836.0
+          ]
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "profile": "typography.comparison.waterfall",
+  "data": {
+    "font": {
+      "ref": "sans.source",
+      "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+      "faceIndex": 0
+    },
+    "sample": {
+      "kind": "text",
+      "value": "Evening on the pier"
+    },
+    "sizes": [
+      16,
+      20,
+      25,
+      31,
+      39,
+      49,
+      61,
+      76,
+      96
+    ]
+  },
+  "properties": {}
+}

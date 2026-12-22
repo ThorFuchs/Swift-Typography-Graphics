@@ -53,4 +53,51 @@ final class NativeFontProviderTests: XCTestCase {
         XCTAssertTrue(svg.hasPrefix("<svg") || svg.hasPrefix("<?xml"))
         XCTAssertTrue(svg.contains("Source Sans 3"))
     }
+
+    func testDefaultFeatureRunsInFontUnits() throws {
+        let provider = try NativeFontProvider.bundled()
+        let key = try TextSample(kind: .text, value: "AV é").resolved()
+        let snapshot = try provider.snapshot(for: sans, evidence: FontEvidence(runs: [key]))
+        XCTAssertEqual(snapshot.version, 2)
+        XCTAssertTrue(snapshot.glyphs.isEmpty)
+        let run = try XCTUnwrap(snapshot.shapedRuns?.first)
+        XCTAssertTrue(run.backend.hasPrefix("Swift-Typography "))
+        // UTF-8 clusters; the pair A V is kerned below its nominal advance of 544.
+        XCTAssertEqual(run.glyphs.map(\.cluster), [0, 1, 2, 3])
+        XCTAssertLessThan(run.glyphs[0].xAdvance, 544)
+        XCTAssertNil(run.glyphs[2].bounds)
+        XCTAssertFalse(run.glyphs[3].outline.isEmpty)
+    }
+
+    func testRunsTheNativeProviderCannotShapeAreRefused() throws {
+        let provider = try NativeFontProvider.bundled()
+        let refused = [
+            // Swift-Typography would shape German as English.
+            try TextSample(kind: .preset, value: "sample.pangram.de").resolved(),
+            // The euro sign is outside its Latin runs.
+            try TextSample(kind: .preset, value: "sample.financial").resolved(),
+            try TextSample(kind: .text, value: "AV").resolved(features: [FeatureSetting("kern", 0)]),
+        ]
+        for key in refused {
+            XCTAssertThrowsError(try provider.snapshot(for: sans, evidence: FontEvidence(runs: [key])), key.text) {
+                guard case .shapedRunUnavailable? = $0 as? TypographyError else { return XCTFail("\($0)") }
+            }
+        }
+    }
+
+    func testBlockInventoryIsComplete() throws {
+        let snapshot = try NativeFontProvider.bundled().snapshot(
+            for: mono, evidence: FontEvidence(scalars: ["U+2500"], blocks: ["basic-latin", "greek-extended", "box-drawing"]))
+        XCTAssertEqual(snapshot.version, 3)
+        XCTAssertEqual(snapshot.unicodeVersion, UnicodeRepertoire.version)
+        XCTAssertEqual(snapshot.blockCoverage?.map(\.mapped.count), [95, 0, 128])
+    }
+
+    func testRendererDrawsASuperfamilyNatively() throws {
+        let request = SpecimenRequest(profile: .superfamily, data: SpecimenData(
+            fonts: [sans, mono], sample: TextSample(kind: .preset, value: "sample.mixed-case"), superfamily: "Gallery"))
+        let svg = try TypographyRenderer(provider: NativeFontProvider.bundled()).render(request)
+        XCTAssertTrue(svg.contains("Superfamily / Gallery"))
+        XCTAssertTrue(svg.contains("Cascadia Mono"))
+    }
 }

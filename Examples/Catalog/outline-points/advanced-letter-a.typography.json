@@ -1,0 +1,14 @@
+{
+  "profile": "typography.geometry.outline-points",
+  "data": {
+    "font": {
+      "ref": "sans.source",
+      "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+      "faceIndex": 0
+    },
+    "glyph": "U+0061"
+  },
+  "properties": {
+    "emSize": 420
+  }
+}

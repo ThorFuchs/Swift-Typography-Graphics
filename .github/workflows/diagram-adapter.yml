@@ -40,6 +40,17 @@ jobs:
           TYPOGRAPHY_GALLERY_PROVIDER=native TYPOGRAPHY_GALLERY_STUDY=/tmp/gallery-study TYPOGRAPHY_GALLERY_OUT=/tmp/gallery-linux-native \
             swift test --filter GalleryQualificationTests
           python3 Tools/compare_gallery_hosts.py /tmp/gallery-linux /tmp/gallery-linux-native --any-provider
+      - name: Example catalogue, native against FontTools and HarfBuzz
+        run: |
+          swift build --product typography-atlas
+          /tmp/venv/bin/python Tools/render_catalog_reference.py "$PWD/fonts-source/Sources/Fonts/Resources/Fonts" \
+            --atlas "$(swift build --show-bin-path)/typography-atlas" --out /tmp/catalog-reference
+          TYPOGRAPHY_CATALOG_REFERENCE=/tmp/catalog-reference swift test --filter CatalogTests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog-reference
+          path: /tmp/catalog-reference
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: gallery-linux-native
@@ -84,6 +95,12 @@ jobs:
             TYPOGRAPHY_GALLERY_OUT="$RUNNER_TEMP/gallery-apple-native" swift test --filter GalleryQualificationTests
           python3 Tools/compare_gallery_hosts.py "$RUNNER_TEMP/gallery-apple" "$RUNNER_TEMP/gallery-apple-native" --any-provider \
             --pdf "$RUNNER_TEMP/gallery-apple-native"
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalog-reference
+          path: ${{ runner.temp }}/catalog-reference
+      - name: Example catalogue, native (CoreText) against FontTools and HarfBuzz
+        run: TYPOGRAPHY_CATALOG_REFERENCE="$RUNNER_TEMP/catalog-reference" swift test --filter CatalogTests
       - uses: actions/upload-artifact@v4
         with:
           name: gallery-apple-native

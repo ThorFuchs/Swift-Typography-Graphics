@@ -177,18 +177,39 @@ public struct FontSnapshot: Codable, Sendable {
     }
 }
 
+/// What a specimen needs to know about one face. Providers that compute on demand read it
+/// to decide what to inspect; prepared snapshots already hold their complete evidence.
+public struct FontEvidence: Sendable {
+    /// Canonical `U+XXXX` codes whose nominal glyphs are inspected.
+    public let scalars: [String]
+    /// Runs to shape. Keys must be distinct.
+    public let runs: [ShapingKey]
+    /// IDs of curated Unicode blocks whose complete cmap inventory is needed.
+    public let blocks: [String]
+    public init(scalars: [String] = [], runs: [ShapingKey] = [], blocks: [String] = []) {
+        self.scalars = scalars; self.runs = runs; self.blocks = blocks
+    }
+}
+
 /// Implementations resolve a complete identity, with no platform or font fallback.
 public protocol FontOutlineProvider: Sendable {
     func snapshot(for reference: FontReference) throws -> FontSnapshot
-    /// A snapshot that inspects at least `scalars` (canonical `U+XXXX` codes). Providers that
-    /// compute geometry on demand, such as ``NativeFontProvider``, implement this; prepared
-    /// snapshots answer with their complete snapshot.
+    /// A snapshot that inspects at least `scalars` (canonical `U+XXXX` codes).
     func snapshot(for reference: FontReference, scalars: [String]) throws -> FontSnapshot
+    /// A snapshot that holds at least `evidence`. Providers that compute geometry on demand,
+    /// such as ``NativeFontProvider``, implement this; prepared snapshots answer with their
+    /// complete snapshot.
+    func snapshot(for reference: FontReference, evidence: FontEvidence) throws -> FontSnapshot
 }
 
 extension FontOutlineProvider {
     public func snapshot(for reference: FontReference, scalars: [String]) throws -> FontSnapshot {
         try snapshot(for: reference)
+    }
+
+    public func snapshot(for reference: FontReference, evidence: FontEvidence) throws -> FontSnapshot {
+        evidence.runs.isEmpty && evidence.blocks.isEmpty
+            ? try snapshot(for: reference, scalars: evidence.scalars) : try snapshot(for: reference)
     }
 }
 

@@ -1,0 +1,50 @@
+{
+  "profile": "typography.comparison.type-scale",
+  "data": {
+    "roles": [
+      {
+        "role": "Title",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+          "faceIndex": 0
+        },
+        "size": 40,
+        "sample": {
+          "kind": "text",
+          "value": "Harbour walk"
+        },
+        "lineHeight": 48
+      },
+      {
+        "role": "Body",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+          "faceIndex": 0
+        },
+        "size": 20,
+        "sample": {
+          "kind": "text",
+          "value": "Start at the old lighthouse and keep the water on your left."
+        },
+        "lineHeight": 30
+      },
+      {
+        "role": "Caption",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+          "faceIndex": 0
+        },
+        "size": 16,
+        "sample": {
+          "kind": "text",
+          "value": "About 4 km, one hour"
+        },
+        "lineHeight": 22
+      }
+    ]
+  },
+  "properties": {}
+}

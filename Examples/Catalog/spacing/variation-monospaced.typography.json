@@ -1,0 +1,21 @@
+{
+  "profile": "typography.geometry.spacing",
+  "data": {
+    "font": {
+      "ref": "mono.default",
+      "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+      "faceIndex": 0
+    },
+    "scalars": [
+      "U+0069",
+      "U+006C",
+      "U+006D",
+      "U+0057",
+      "U+004D",
+      "U+0031"
+    ]
+  },
+  "properties": {
+    "emSize": 120
+  }
+}

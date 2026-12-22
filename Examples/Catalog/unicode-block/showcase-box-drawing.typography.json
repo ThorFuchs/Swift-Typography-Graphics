@@ -1,0 +1,15 @@
+{
+  "profile": "typography.repertoire.unicode-block",
+  "data": {
+    "font": {
+      "ref": "mono.default",
+      "sha256": "7498d9174e5d41203ed3025415ee5a19069f4bb87b06828596991e4c8ced67d1",
+      "faceIndex": 0
+    },
+    "block": "box-drawing",
+    "unicodeVersion": "15.0.0"
+  },
+  "properties": {
+    "emSize": 56
+  }
+}

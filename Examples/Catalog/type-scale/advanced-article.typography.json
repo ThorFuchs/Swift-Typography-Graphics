@@ -1,0 +1,78 @@
+{
+  "profile": "typography.comparison.type-scale",
+  "data": {
+    "roles": [
+      {
+        "role": "Headline",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "7776ddb9f3eb58683e59f28d558d8896b768c2d0c80799fb3f1c56c54dfd98c9",
+          "faceIndex": 0
+        },
+        "size": 56,
+        "sample": {
+          "kind": "text",
+          "value": "The quiet bridge"
+        },
+        "lineHeight": 62
+      },
+      {
+        "role": "Standfirst",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "430b9f0eb1170be0981706d14b6cf87122efba9d86c373bbdf69daf276421462",
+          "faceIndex": 0
+        },
+        "size": 28,
+        "sample": {
+          "kind": "text",
+          "value": "How a footpath changed two villages"
+        },
+        "lineHeight": 36
+      },
+      {
+        "role": "Section",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+          "faceIndex": 0
+        },
+        "size": 28,
+        "sample": {
+          "kind": "text",
+          "value": "Before the crossing"
+        },
+        "lineHeight": 36
+      },
+      {
+        "role": "Body",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "08df266400933d3178d081a45f94a08814c3e55b4b7dd2e0ff69cb1329f13ab6",
+          "faceIndex": 0
+        },
+        "size": 19,
+        "sample": {
+          "kind": "text",
+          "value": "For years the ferry was the only way over, and it stopped at dusk."
+        },
+        "lineHeight": 30
+      },
+      {
+        "role": "Byline",
+        "font": {
+          "ref": "sans.source",
+          "sha256": "02607dc31274d1589a996b8a78e71f256f56d1633a797fe8103dbd8fa9893db6",
+          "faceIndex": 0
+        },
+        "size": 16,
+        "sample": {
+          "kind": "text",
+          "value": "Words and drawings by the editors"
+        },
+        "lineHeight": 22
+      }
+    ]
+  },
+  "properties": {}
+}

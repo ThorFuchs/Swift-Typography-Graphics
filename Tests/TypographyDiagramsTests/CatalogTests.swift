@@ -5,6 +5,10 @@ import TypographyGraphics
 import XCTest
 
 /// `Examples/Catalog`: the manifest is complete and every request draws with the native provider.
+///
+/// `TYPOGRAPHY_CATALOG_REFERENCE` names the directory that `Tools/render_catalog_reference.py`
+/// wrote: the same requests drawn from FontTools/HarfBuzz snapshots. Every native drawing must
+/// then equal its reference byte for byte.
 final class CatalogTests: XCTestCase {
     struct Manifest: Decodable {
         struct Example: Decodable {
@@ -56,12 +60,18 @@ final class CatalogTests: XCTestCase {
 
     func testEveryExampleDrawsWithTheNativeProvider() throws {
         let options = TypographyDiagramOptions(provider: try NativeFontProvider.bundled(), providerVersion: "native")
+        let reference = ProcessInfo.processInfo.environment["TYPOGRAPHY_CATALOG_REFERENCE"].map { URL(fileURLWithPath: $0) }
         for example in try Self.manifest().types.flatMap(\.examples) {
             let source = try String(contentsOf: Self.folder.appendingPathComponent(example.file), encoding: .utf8)
             let drawing = try TypographyDiagramEngine.drawing(for: DiagramRequest(language: .typography, source: source), options: options)
             XCTAssertEqual(example.size.count, 2, example.file)
             XCTAssertEqual(drawing.scene.width, example.size[0], accuracy: 0.01, example.file)
             XCTAssertEqual(drawing.scene.height, example.size[1], accuracy: 0.01, example.file)
+            if let reference {
+                let svg = example.file.replacingOccurrences(of: ".typography.json", with: ".svg")
+                let expected = try String(contentsOf: reference.appendingPathComponent(svg), encoding: .utf8)
+                XCTAssertTrue(drawing.svg == expected, "\(example.file) differs from its FontTools/HarfBuzz reference")
+            }
         }
     }
 }
