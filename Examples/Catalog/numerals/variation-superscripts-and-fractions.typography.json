@@ -1,0 +1,42 @@
+{
+  "profile": "typography.identity.numerals",
+  "data": {
+    "font": {
+      "ref": "sans.source",
+      "sha256": "36f1cd2c344aa3109e64429bce41a41e4b2b923beb2db19b8dbf9bb56f05a4f9",
+      "faceIndex": 0
+    },
+    "scalars": [
+      "U+2070",
+      "U+00B9",
+      "U+00B2",
+      "U+00B3",
+      "U+2074",
+      "U+2075",
+      "U+2076",
+      "U+2077",
+      "U+2078",
+      "U+2079",
+      "U+2080",
+      "U+2081",
+      "U+2082",
+      "U+2083",
+      "U+2084",
+      "U+2085",
+      "U+2086",
+      "U+2087",
+      "U+2088",
+      "U+2089",
+      "U+00BD",
+      "U+00BC",
+      "U+00BE",
+      "U+2153",
+      "U+2154"
+    ]
+  },
+  "properties": {
+    "emSize": 72,
+    "columns": 5,
+    "showCodepoints": false
+  }
+}

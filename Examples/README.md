@@ -1,5 +1,7 @@
 # R0 study requests
 
+The [example catalogue](Catalog/README.md) holds 28 requests that draw with the native font provider, sorted by specimen type.
+
 See the [shared gallery requests](Galleries/README.md) for a two-face, two-profile study with pinned identities.
 
 Generate six concrete examples with `Tools/make_study.py` using two pinned actual fonts. This avoids publishing fake glyphs or third-party font snapshots.

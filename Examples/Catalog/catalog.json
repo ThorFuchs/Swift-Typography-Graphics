@@ -1,0 +1,482 @@
+{
+  "schemaVersion": 1,
+  "engine": "typography",
+  "tiers": [
+    "simple",
+    "advanced",
+    "showcase"
+  ],
+  "types": [
+    {
+      "id": "font-card",
+      "title": "Font card",
+      "symbol": "textformat",
+      "summary": "One face at a glance, set in a few telling letters.",
+      "examples": [
+        {
+          "file": "font-card/simple-source-sans-regular.typography.json",
+          "tier": "simple",
+          "title": "Source Sans 3 at a glance",
+          "summary": "The four default letters of the card in the regular cut.",
+          "features": [
+            "exact face",
+            "default letters"
+          ],
+          "darkSafe": false,
+          "size": [
+            496.0,
+            249.024
+          ]
+        },
+        {
+          "file": "font-card/advanced-source-sans-semibold.typography.json",
+          "tier": "advanced",
+          "title": "Letters that tell faces apart",
+          "summary": "Eight letters whose shapes separate one sans serif from the next, with code points.",
+          "features": [
+            "chosen letters",
+            "code points",
+            "columns"
+          ],
+          "darkSafe": false,
+          "size": [
+            544.0,
+            426.192
+          ]
+        },
+        {
+          "file": "font-card/showcase-source-sans-bold-italic.typography.json",
+          "tier": "showcase",
+          "title": "A poster in bold italic",
+          "summary": "Three large characters of the bold italic cut, side by side.",
+          "features": [
+            "large em size",
+            "three columns",
+            "bold italic"
+          ],
+          "darkSafe": false,
+          "size": [
+            818.64,
+            420.66
+          ]
+        },
+        {
+          "file": "font-card/variation-cascadia-mono.typography.json",
+          "title": "Monospaced: Cascadia Mono",
+          "summary": "The same card for a coding face, with the letters and marks that programmers look at first.",
+          "features": [
+            "monospaced face",
+            "code characters"
+          ],
+          "darkSafe": false,
+          "size": [
+            512.0,
+            409.344
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alphabet",
+      "title": "Alphabet",
+      "symbol": "textformat.abc",
+      "summary": "Every letter of an alphabet in one face.",
+      "examples": [
+        {
+          "file": "alphabet/simple-latin-regular.typography.json",
+          "tier": "simple",
+          "title": "Latin capitals and small letters",
+          "summary": "The default alphabet, A to Z and a to z.",
+          "features": [
+            "exact face",
+            "default alphabet"
+          ],
+          "darkSafe": false,
+          "size": [
+            968.32,
+            1143.168
+          ]
+        },
+        {
+          "file": "alphabet/advanced-greek-medium.typography.json",
+          "tier": "advanced",
+          "title": "The Greek alphabet",
+          "summary": "Twenty-four capitals and twenty-five small letters, with both forms of sigma.",
+          "features": [
+            "Greek letters",
+            "seven columns",
+            "code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            748.0,
+            958.48
+          ]
+        },
+        {
+          "file": "alphabet/showcase-capitals-bold.typography.json",
+          "tier": "showcase",
+          "title": "Capitals in bold",
+          "summary": "The twenty-six capitals as a tight specimen sheet without labels.",
+          "features": [
+            "bold cut",
+            "large em size",
+            "no code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            892.992,
+            994.64
+          ]
+        },
+        {
+          "file": "alphabet/variation-italic-small-letters.typography.json",
+          "title": "Italic: small letters",
+          "summary": "How the small letters change in the italic cut.",
+          "features": [
+            "italic cut",
+            "small letters"
+          ],
+          "darkSafe": false,
+          "size": [
+            959.736,
+            733.92
+          ]
+        },
+        {
+          "file": "alphabet/variation-accented-letters.typography.json",
+          "title": "Accents: letters of Western Europe",
+          "summary": "Accented letters from Danish to Turkish in one sheet.",
+          "features": [
+            "accented letters",
+            "eight columns"
+          ],
+          "darkSafe": false,
+          "size": [
+            848.0,
+            1177.768
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numerals",
+      "title": "Numerals",
+      "symbol": "textformat.123",
+      "summary": "The figures of a face.",
+      "examples": [
+        {
+          "file": "numerals/simple-source-sans-figures.typography.json",
+          "tier": "simple",
+          "title": "Ten figures",
+          "summary": "The default figures, 0 to 9.",
+          "features": [
+            "exact face",
+            "default figures"
+          ],
+          "darkSafe": false,
+          "size": [
+            944.0,
+            365.824
+          ]
+        },
+        {
+          "file": "numerals/advanced-cascadia-mono-figures.typography.json",
+          "tier": "advanced",
+          "title": "Figures on equal widths",
+          "summary": "The figures of a monospaced face with the signs of a calculation.",
+          "features": [
+            "monospaced face",
+            "signs",
+            "code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            588.0,
+            486.109
+          ]
+        },
+        {
+          "file": "numerals/showcase-price-tag-bold.typography.json",
+          "tier": "showcase",
+          "title": "Price tag figures",
+          "summary": "Bold figures with currency signs, percent and per mille, ready for a shop window.",
+          "features": [
+            "bold cut",
+            "currency signs",
+            "large em size"
+          ],
+          "darkSafe": false,
+          "size": [
+            791.52,
+            856.8
+          ]
+        },
+        {
+          "file": "numerals/variation-superscripts-and-fractions.typography.json",
+          "title": "Small figures: superscripts and fractions",
+          "summary": "Raised and lowered figures and the common fractions.",
+          "features": [
+            "superscripts",
+            "subscripts",
+            "fractions"
+          ],
+          "darkSafe": false,
+          "size": [
+            588.0,
+            809.84
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glyph-grid",
+      "title": "Glyph grid",
+      "symbol": "square.grid.3x3",
+      "summary": "Any set of characters in one face, each with its code point.",
+      "examples": [
+        {
+          "file": "glyph-grid/simple-source-sans-latin-greek-digits.typography.json",
+          "tier": "simple",
+          "title": "Latin, Greek and digits",
+          "summary": "Eight characters of the exact face at one em, with code points.",
+          "features": [
+            "chosen characters",
+            "code points",
+            "four columns"
+          ],
+          "darkSafe": false,
+          "size": [
+            480.0,
+            388.256
+          ]
+        },
+        {
+          "file": "glyph-grid/advanced-cascadia-mono-lookalikes.typography.json",
+          "tier": "advanced",
+          "title": "Characters that look alike",
+          "summary": "The pairs a coding face has to keep apart: one and l, zero and O, quotes and dashes.",
+          "features": [
+            "lookalike characters",
+            "monospaced face",
+            "code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            588.0,
+            655.594
+          ]
+        },
+        {
+          "file": "glyph-grid/showcase-typographers-marks.typography.json",
+          "tier": "showcase",
+          "title": "The typographer’s marks",
+          "summary": "Quotes, dashes, daggers and other marks at display size.",
+          "features": [
+            "punctuation",
+            "semibold cut",
+            "large em size"
+          ],
+          "darkSafe": false,
+          "size": [
+            748.0,
+            805.312
+          ]
+        },
+        {
+          "file": "glyph-grid/variation-cascadia-mono-latin-greek-digits.typography.json",
+          "title": "Monospaced: Latin, Greek and digits",
+          "summary": "The first grid again with the monospaced face; only the font changes.",
+          "features": [
+            "monospaced face",
+            "code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            480.0,
+            389.609
+          ]
+        },
+        {
+          "file": "glyph-grid/variation-inline-mathematics.typography.json",
+          "title": "Signs: inline mathematics",
+          "summary": "Operators and relations for a formula in running text.",
+          "features": [
+            "mathematical signs",
+            "code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            480.0,
+            663.552
+          ]
+        },
+        {
+          "file": "glyph-grid/variation-cascadia-mono-box-drawing.typography.json",
+          "title": "Boxes: line drawing characters",
+          "summary": "The pieces that draw a table in a terminal window.",
+          "features": [
+            "box drawing",
+            "monospaced face"
+          ],
+          "darkSafe": false,
+          "size": [
+            829.594,
+            558.672
+          ]
+        }
+      ]
+    },
+    {
+      "id": "family-grid",
+      "title": "Family grid",
+      "symbol": "square.split.2x2",
+      "summary": "The same characters in several faces, one row per face.",
+      "examples": [
+        {
+          "file": "family-grid/simple-sans-and-mono.typography.json",
+          "tier": "simple",
+          "title": "Sans serif and monospaced",
+          "summary": "Five characters in Source Sans 3 and Cascadia Mono.",
+          "features": [
+            "two faces",
+            "shared characters"
+          ],
+          "darkSafe": false,
+          "size": [
+            788.0,
+            389.609
+          ]
+        },
+        {
+          "file": "family-grid/advanced-weights-of-source-sans.typography.json",
+          "tier": "advanced",
+          "title": "Four weights of one family",
+          "summary": "From regular to bold: the stems grow, the skeleton stays.",
+          "features": [
+            "four weights",
+            "one family",
+            "no code points"
+          ],
+          "darkSafe": false,
+          "size": [
+            944.0,
+            715.68
+          ]
+        },
+        {
+          "file": "family-grid/showcase-roman-and-italic.typography.json",
+          "tier": "showcase",
+          "title": "Roman and italic side by side",
+          "summary": "Three weights, each upright and italic, in the letters that change most.",
+          "features": [
+            "six faces",
+            "upright and italic",
+            "large em size"
+          ],
+          "darkSafe": false,
+          "size": [
+            1279.36,
+            1111.648
+          ]
+        },
+        {
+          "file": "family-grid/variation-greek-across-faces.typography.json",
+          "title": "Greek: three faces",
+          "summary": "Greek letters in a regular, a bold and a monospaced face.",
+          "features": [
+            "Greek letters",
+            "three faces"
+          ],
+          "darkSafe": false,
+          "size": [
+            1032.532,
+            547.211
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glyph-anatomy",
+      "title": "Glyph anatomy",
+      "symbol": "textformat.abc.dottedunderline",
+      "summary": "One glyph with its guides: ascender, cap height, x-height, baseline and descender.",
+      "examples": [
+        {
+          "file": "glyph-anatomy/simple-source-sans-g.typography.json",
+          "tier": "simple",
+          "title": "The small g of Source Sans 3",
+          "summary": "One glyph of the exact face between its guides.",
+          "features": [
+            "vertical metrics",
+            "one glyph"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.0,
+            580.8
+          ]
+        },
+        {
+          "file": "glyph-anatomy/advanced-cascadia-mono-g.typography.json",
+          "tier": "advanced",
+          "title": "The small g of Cascadia Mono",
+          "summary": "The same anatomy with the monospaced face; only the font changes.",
+          "features": [
+            "vertical metrics",
+            "monospaced face"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.0,
+            531.633
+          ]
+        },
+        {
+          "file": "glyph-anatomy/showcase-bold-italic-ampersand.typography.json",
+          "tier": "showcase",
+          "title": "A bold italic ampersand",
+          "summary": "The most drawn sign of a face, large, between its guides.",
+          "features": [
+            "large em size",
+            "bold italic",
+            "no code point"
+          ],
+          "darkSafe": false,
+          "size": [
+            567.96,
+            739.92
+          ]
+        },
+        {
+          "file": "glyph-anatomy/variation-capital-q.typography.json",
+          "title": "Descending: the tail of the Q",
+          "summary": "A capital that reaches below the baseline.",
+          "features": [
+            "cap height",
+            "descender"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.0,
+            580.8
+          ]
+        },
+        {
+          "file": "glyph-anatomy/variation-accented-capital.typography.json",
+          "title": "Above the capitals: A with ring",
+          "summary": "An accent that rises above the cap height.",
+          "features": [
+            "cap height",
+            "accent"
+          ],
+          "darkSafe": false,
+          "size": [
+            560.0,
+            580.8
+          ]
+        }
+      ]
+    }
+  ]
+}
