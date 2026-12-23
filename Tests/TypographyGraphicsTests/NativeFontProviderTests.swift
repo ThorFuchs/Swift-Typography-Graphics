@@ -74,8 +74,6 @@ final class NativeFontProviderTests: XCTestCase {
         let refused = [
             // Swift-Typography would shape German as English.
             try TextSample(kind: .preset, value: "sample.pangram.de").resolved(),
-            // The euro sign is outside its Latin runs.
-            try TextSample(kind: .preset, value: "sample.financial").resolved(),
             try TextSample(kind: .text, value: "AV").resolved(features: [FeatureSetting("kern", 0)]),
         ]
         for key in refused {
@@ -83,6 +81,16 @@ final class NativeFontProviderTests: XCTestCase {
                 guard case .shapedRunUnavailable? = $0 as? TypographyError else { return XCTFail("\($0)") }
             }
         }
+    }
+
+    /// Swift-Typography 0.3.2 accepts the euro sign in Latin runs; before, this sample was refused.
+    func testFinancialSampleIsShaped() throws {
+        let key = try TextSample(kind: .preset, value: "sample.financial").resolved()
+        let snapshot = try NativeFontProvider.bundled().snapshot(for: sans, evidence: FontEvidence(runs: [key]))
+        let run = try XCTUnwrap(snapshot.shapedRuns?.first)
+        XCTAssertEqual(run.glyphs.count, key.text.unicodeScalars.count)
+        XCTAssertFalse(run.glyphs.contains { $0.glyphID == 0 })
+        XCTAssertFalse(try XCTUnwrap(run.glyphs.first).outline.isEmpty)
     }
 
     func testBlockInventoryIsComplete() throws {

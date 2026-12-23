@@ -10,8 +10,8 @@ let package = Package(
         .executable(name: "typography-atlas", targets: ["TypographyAtlas"])
     ],
     dependencies: [
-        // Swift-Typography 0.3 or later, on Swift-Fonts 0.3 or later.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.0"),
+        // 0.3.2 shapes the euro sign in Latin runs. On Swift-Fonts 0.3 or later.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.2"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.3.1"),
     ],
     targets: [
