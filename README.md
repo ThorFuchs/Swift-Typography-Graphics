@@ -90,8 +90,9 @@ let artwork = try await registry.render(DiagramRequest(language: language, sourc
 - `SpecimenScene` reads only the SVG subset the renderer writes and rejects anything else, so the
   PDF never drops what the SVG shows. CI reads all study SVGs of TY01–TY05 (25 profiles).
 - Specimens have their own size and are drawn for a light background, so `chartSize` and the
-  appearance do not change them. A request with a document `style` is rejected: host style is not
-  mapped yet.
+  appearance do not change them. A document `style` sets page, letters, frames, measures and marks
+  (`SpecimenColors`), light or dark; the faces and sizes stay those of the request, and a color font
+  keeps its colors.
 - Errors are `DiagramError`s: malformed or unknown JSON is `.parse`, a missing face, identity
   mismatch, missing glyph evidence or resource limit is `.invalidOptions`, an oversized source is
   `.tooLong`. Cancellation is honoured before and after drawing.
