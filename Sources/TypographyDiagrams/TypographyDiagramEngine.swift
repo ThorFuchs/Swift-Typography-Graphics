@@ -82,10 +82,12 @@ public struct TypographyDrawing: Sendable {
 /// - Language and fence `typography`, files `*.typography.json`. The source is one
 ///   `SpecimenRequest`; unknown or null members are rejected.
 /// - The profile chooses the projection, the data names the exact faces and scalars, the
-///   properties tune the specimen. There is no host style yet: a request with a
-///   `DiagramRequest/style` is rejected rather than drawn in a style it does not take.
-/// - Specimens have an intrinsic size, so `DiagramRequest/chartSize` is not used. They are drawn
-///   for a light background (``descriptor(providerVersion:)`` says so) whatever the appearance.
+///   properties tune the specimen.
+/// - `DiagramRequest/style` sets the colors (``TypographyGraphics/SpecimenColors``): page, letters, frames,
+///   and accent and palette for measures and marks. Its font and text size are not used, since the
+///   request names the faces it shows, and neither are the colors of a color font replaced.
+/// - Specimens have an intrinsic size, so `DiagramRequest/chartSize` is not used. Without a
+///   style they are drawn for a light background (``descriptor(providerVersion:)`` says so) whatever the appearance.
 /// - The SVG is the renderer's own; the PDF draws the same scene with CoreGraphics and exists
 ///   only on Apple platforms. Elsewhere ``drawing(for:options:)`` gives the SVG and
 ///   ``artwork(for:options:)`` fails instead of returning an empty PDF.
@@ -93,7 +95,7 @@ public struct TypographyDrawing: Sendable {
 public final class TypographyDiagramEngine: DiagramEngine {
     /// The version of the engine's output. It changes whenever the artwork for an equal request
     /// and equal font evidence can change.
-    public nonisolated static let engineVersion = "typography-graphics-0.3.0"
+    public nonisolated static let engineVersion = "typography-graphics-0.4.0"
     /// The package that provides the engine.
     public nonisolated static let packageName = "Swift-Typography-Graphics"
     /// The longest source, in UTF-8 bytes; the limit of `SpecimenRequest.decodeJSON`.
@@ -164,6 +166,16 @@ public final class TypographyDiagramEngine: DiagramEngine {
 
     // MARK: Drawing
 
+    /// The colors of a document style. A color with alpha counts as the opaque one.
+    nonisolated static func colors(of style: DiagramStyle?) throws(DiagramError) -> SpecimenColors {
+        guard let style, !style.isEmpty else { return .light }
+        do { try style.validate() } catch let error as DiagramError { throw error } catch { throw .invalidOptions("\(error)") }
+        func hex(_ c: DiagramColor?) -> String? { c.map { DiagramColor(red: $0.red, green: $0.green, blue: $0.blue).hex } }
+        let accent = style.accent ?? style.palette.first
+        return SpecimenColors(background: hex(style.background), ink: hex(style.ink), line: hex(style.lineColor), accent: hex(accent),
+                              second: hex(style.palette.first { $0 != accent }))
+    }
+
     /// Decodes and draws a request as SVG, synchronously on the calling thread. Available on
     /// every platform.
     public nonisolated static func drawing(for request: DiagramRequest, options: TypographyDiagramOptions)
@@ -173,9 +185,7 @@ public final class TypographyDiagramEngine: DiagramEngine {
         if let prefix = request.idPrefix, !isValidIDPrefix(prefix) {
             throw .invalidOptions("idPrefix must be 1 to 64 ASCII letters, digits, - or _, starting with a letter")
         }
-        if request.style != nil {
-            throw .invalidOptions("typography specimens take no document style yet; send the request without one")
-        }
+        let colors = try colors(of: request.style)
         let bytes = Data(request.source.utf8)
         guard bytes.count <= maximumSourceLength else { throw .tooLong(limit: maximumSourceLength) }
         let specimen: SpecimenRequest
@@ -186,7 +196,7 @@ public final class TypographyDiagramEngine: DiagramEngine {
         }
         let svg: String
         do {
-            svg = try TypographyRenderer(provider: options.provider).render(specimen)
+            svg = try TypographyRenderer(provider: options.provider, colors: colors).render(specimen)
         } catch let error as TypographyError {
             throw diagramError(error)
         } catch {

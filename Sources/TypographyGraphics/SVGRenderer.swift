@@ -4,9 +4,18 @@ import Foundation
 /// the renderer itself never shapes text, synthesizes a face or substitutes fonts.
 public struct TypographyRenderer: Sendable {
     private let provider: any FontOutlineProvider
-    public init(provider: any FontOutlineProvider) { self.provider = provider }
+    /// The colors of the page, the letters and everything around them.
+    public var colors: SpecimenColors
+    public init(provider: any FontOutlineProvider, colors: SpecimenColors = .light) {
+        self.provider = provider
+        self.colors = colors
+    }
 
     public func render(_ request: SpecimenRequest) throws -> String {
+        try SpecimenColors.$current.withValue(colors) { try draw(request) }
+    }
+
+    private func draw(_ request: SpecimenRequest) throws -> String {
         guard request.profile.hasTY05Renderer else {
             throw TypographyError.profileNotImplemented(request.profile)
         }
@@ -254,11 +263,13 @@ private enum SVG {
         }
         return result
     }
+    /// A color of the light sheet in the colors of the specimen that is drawn. Colors of a font do not come here.
+    static func paint(_ color: String) -> String { SpecimenColors.current.paint(color) }
     static func document(_ width: Double, _ height: Double, title: String, body: String) -> String {
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"\(n(width))\" height=\"\(n(height))\" viewBox=\"0 0 \(n(width)) \(n(height))\" role=\"img\"><title>\(escape(title))</title><rect width=\"100%\" height=\"100%\" fill=\"#fffcf6\"/>\(body)</svg>\n"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"\(n(width))\" height=\"\(n(height))\" viewBox=\"0 0 \(n(width)) \(n(height))\" role=\"img\"><title>\(escape(title))</title><rect width=\"100%\" height=\"100%\" fill=\"\(paint("#fffcf6"))\"/>\(body)</svg>\n"
     }
     static func label(_ x: Double, _ y: Double, _ value: String, size: Int, color: String = "#192e3d") -> String {
-        "<text x=\"\(n(x))\" y=\"\(n(y))\" font-family=\"sans-serif\" font-size=\"\(size)\" fill=\"\(color)\">\(escape(value))</text>"
+        "<text x=\"\(n(x))\" y=\"\(n(y))\" font-family=\"sans-serif\" font-size=\"\(size)\" fill=\"\(paint(color))\">\(escape(value))</text>"
     }
     static func boundedLabel(_ x: Double, _ y: Double, _ value: String, size: Int, maxWidth: Double, color: String = "#192e3d") -> String {
         let limit = max(1, Int(maxWidth / (Double(size) * 0.75)))
@@ -266,13 +277,17 @@ private enum SVG {
         return label(x, y, fitted, size: size, color: color)
     }
     static func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, fill: String, stroke: String) -> String {
-        "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"\(fill)\" stroke=\"\(stroke)\"/>"
+        "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"\(paint(fill))\" stroke=\"\(paint(stroke))\"/>"
+    }
+    /// A light ground that stays light on a dark page.
+    static func plate(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> String {
+        "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"#f5f5f5\" stroke=\"none\"/>"
     }
     static func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, color: String, dashed: Bool = false) -> String {
         let dash = dashed ? " stroke-dasharray=\"5 4\"" : ""
-        return "<line x1=\"\(n(x1))\" y1=\"\(n(y1))\" x2=\"\(n(x2))\" y2=\"\(n(y2))\" stroke=\"\(color)\"\(dash)/>"
+        return "<line x1=\"\(n(x1))\" y1=\"\(n(y1))\" x2=\"\(n(x2))\" y2=\"\(n(y2))\" stroke=\"\(paint(color))\"\(dash)/>"
     }
-    static func path(_ commands: [OutlineCommand], x: Double, y: Double, scale: Double, fill: String = "#192e3d", opacity: Double = 1) -> String {
+    static func path(_ commands: [OutlineCommand], x: Double, y: Double, scale: Double, fill: String? = nil, opacity: Double = 1) -> String {
         let d = commands.map { command -> String in
             let prefix: String = switch command.kind {
             case .move: "M"
@@ -284,7 +299,7 @@ private enum SVG {
             return ([prefix] + command.points.flatMap { [n($0.x), n($0.y)] }).joined(separator: " ")
         }.joined(separator: " ")
         // Keep full scale precision; small per-em ratios must not be rounded to 3 digits.
-        return "<path d=\"\(d)\" transform=\"translate(\(n(x)) \(n(y))) scale(\(scale) \(-scale))\" fill=\"\(fill)\" fill-rule=\"nonzero\"\(opacity == 1 ? "" : " fill-opacity=\"\(SVG.n(opacity))\"")/>"
+        return "<path d=\"\(d)\" transform=\"translate(\(n(x)) \(n(y))) scale(\(scale) \(-scale))\" fill=\"\(fill ?? paint("#192e3d"))\" fill-rule=\"nonzero\"\(opacity == 1 ? "" : " fill-opacity=\"\(SVG.n(opacity))\"")/>"
     }
 }
 
@@ -639,7 +654,7 @@ extension TypographyRenderer {
         func marker(_ p: FontPoint, control: Bool) -> String {
             let (x, y) = position(p)
             if control { return SVG.rect(x - 3, y - 3, 6, 6, fill: "#fffcf6", stroke: "#b86f39") }
-            return "<circle cx=\"\(SVG.n(x))\" cy=\"\(SVG.n(y))\" r=\"3.5\" fill=\"#fffcf6\" stroke=\"#087b78\"/>"
+            return "<circle cx=\"\(SVG.n(x))\" cy=\"\(SVG.n(y))\" r=\"3.5\" fill=\"\(SVG.paint("#fffcf6"))\" stroke=\"\(SVG.paint("#087b78"))\"/>"
         }
         func handle(_ a: FontPoint, _ b: FontPoint) -> String {
             let (x, y) = position(a), (xx, yy) = position(b)
@@ -1085,6 +1100,8 @@ extension TypographyRenderer {
                 let minY = entry.layers.map { $0.bounds.minY }.min()!, maxY = entry.layers.map { $0.bounds.maxY }.max()!
                 let scale = min(em / Double(font.unitsPerEm), em / max(1,max(maxX-minX,maxY-minY)))
                 let ox = x+cw/2-(minX+maxX)*scale/2, oy = y+12+em/2+(minY+maxY)*scale/2
+                // Color glyphs have dark contours, made for a light page.
+                if SpecimenColors.current.isDark { body += SVG.plate(x+6,y+6,cw-12,em+12) }
                 for layer in entry.layers {
                     let color = "#" + layer.rgba.prefix(3).map { String(format:"%02x",$0) }.joined()
                     body += SVG.path(layer.outline,x:ox,y:oy,scale:scale,fill:color,opacity:Double(layer.rgba[3])/255)
