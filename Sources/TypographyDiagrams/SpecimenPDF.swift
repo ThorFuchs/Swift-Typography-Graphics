@@ -2,12 +2,13 @@
 import CoreGraphics
 import CoreText
 import Foundation
+import TypographyGraphics
 
 /// Draws a ``SpecimenScene`` as a one-page vector PDF with CoreGraphics.
 ///
 /// Glyph outlines stay vector paths from the exact source face; nothing is re-shaped or
 /// substituted. Labels, which the SVG leaves to the viewer's `sans-serif`, are set in
-/// Helvetica with CoreText.
+/// Helvetica with CoreText; those of a refined specimen in Inter or the system font.
 public struct SpecimenPDFWriter: Sendable {
     /// The PDF document's creator and keywords.
     public var creator: String
@@ -65,6 +66,31 @@ public struct SpecimenPDFWriter: Sendable {
         switch element {
         case let .rect(x, y, width, height, fill, stroke):
             paint(CGRect(x: x, y: y, width: width, height: height), fill: fill, stroke: stroke, ellipse: false, in: context)
+        case let .roundedRect(x, y, width, height, radius, fill):
+            context.setFillColor(color(fill))
+            context.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerWidth: min(radius, width / 2),
+                                   cornerHeight: min(radius, height / 2), transform: nil))
+            context.fillPath()
+        case let .label(x, y, size, bold, anchor, fill, value):
+            // Inter if it is registered, else the system font set to the width that the layout measured.
+            let width = InterMetrics.width(of: value, size: size, bold: bold)
+            var font = CTFontCreateWithName((bold ? "Inter-SemiBold" : "Inter-Regular") as CFString, size, nil)
+            if !(CTFontCopyFamilyName(font) as String).hasPrefix("Inter") {
+                font = CTFontCreateUIFontForLanguage(bold ? .emphasizedSystem : .system, size, nil) ?? font
+            }
+            let attributes: [CFString: Any] = [kCTFontAttributeName: font, kCTForegroundColorAttributeName: color(fill)]
+            guard let string = CFAttributedStringCreate(nil, value as CFString, attributes as CFDictionary) else { return }
+            let line = CTLineCreateWithAttributedString(string)
+            let natural = CTLineGetTypographicBounds(line, nil, nil, nil)
+            let stretch = natural > 0 ? min(1.1, max(0.9, width / natural)) : 1
+            let start = anchor == .start ? x : anchor == .middle ? x - natural * stretch / 2 : x - natural * stretch
+            context.saveGState()
+            context.translateBy(x: start, y: y)
+            context.scaleBy(x: stretch, y: -1)
+            context.textMatrix = .identity
+            context.textPosition = .zero
+            CTLineDraw(line, context)
+            context.restoreGState()
         case let .circle(cx, cy, r, fill, stroke):
             paint(CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r), fill: fill, stroke: stroke, ellipse: true,
                   in: context)

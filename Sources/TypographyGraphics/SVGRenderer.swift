@@ -6,13 +6,27 @@ public struct TypographyRenderer: Sendable {
     private let provider: any FontOutlineProvider
     /// The colors of the page, the letters and everything around them.
     public var colors: SpecimenColors
-    public init(provider: any FontOutlineProvider, colors: SpecimenColors = .light) {
+    /// How the specimen is finished. A refined one on the light sheet uses ``SpecimenColors/refined``.
+    public var finish: SpecimenFinish
+    /// Whether the drawing of a refined specimen has its heading. Without it, the document names the specimen.
+    public var showsTitle: Bool
+    /// Whether methods and technical data are in the drawing of a refined specimen. Its description always has them.
+    public var showsNotes: Bool
+
+    public init(provider: any FontOutlineProvider, colors: SpecimenColors = .light, finish: SpecimenFinish = .plain,
+                showsTitle: Bool = true, showsNotes: Bool = false) {
         self.provider = provider
         self.colors = colors
+        self.finish = finish
+        self.showsTitle = showsTitle
+        self.showsNotes = showsNotes
     }
 
     public func render(_ request: SpecimenRequest) throws -> String {
-        try SpecimenColors.$current.withValue(colors) { try draw(request) }
+        let sheet = finish == .refined && colors == .light ? SpecimenColors.refined : colors
+        return try SheetFinish.$current.withValue(SheetFinish(finish: finish, showsTitle: showsTitle, showsNotes: showsNotes)) {
+            try SpecimenColors.$current.withValue(sheet) { try draw(request) }
+        }
     }
 
     private func draw(_ request: SpecimenRequest) throws -> String {
@@ -54,7 +68,7 @@ public struct TypographyRenderer: Sendable {
             }
             let fonts = try refs.map { try resolve($0, scalars: scalars) }
             return try grid(fonts: fonts, scalars: scalars, columns: scalars.count,
-                            em: em, showCodes: p.showCodepoints ?? true,
+                            em: em, showCodes: p.showCodepoints ?? !SheetFinish.isRefined,
                             title: "Family comparison — equal em", separateRows: true)
         }
         guard request.data.fonts == nil, let ref = request.data.font else {
@@ -92,6 +106,12 @@ public struct TypographyRenderer: Sendable {
             }
         } else { scalars = request.data.scalars ?? defaults }
         try checkScalars(scalars)
+        if SheetFinish.isRefined {
+            let cells = scalars.map { scalar in Cell(font: font, scalar: scalar, glyph: font.glyphs.first { $0.scalar == scalar }) }
+            guard cells.reduce(0, { $0 + ($1.glyph?.outline.count ?? 0) }) <= 100_000 else { throw TypographyError.resourceLimit("Rendered cells or outline commands") }
+            return try refinedGrid(cells, columns: min(scalars.count, p.columns ?? (request.profile == .fontCard ? 4 : request.profile == .numerals ? 10 : 8)), em: em,
+                                   showCodes: p.showCodepoints ?? (request.profile == .glyphGrid), probe: request.data.probe, isCard: request.profile == .fontCard)
+        }
         return try grid(fonts: [font], scalars: scalars,
                         columns: min(scalars.count, p.columns ?? (request.profile == .fontCard ? 4 : 8)),
                         em: em, showCodes: p.showCodepoints ?? true,
@@ -127,7 +147,7 @@ public struct TypographyRenderer: Sendable {
         for scalar in values { _ = try ScalarCode.parse(scalar) }
     }
 
-    private struct Cell {
+    struct Cell {
         let font: FontSnapshot
         let scalar: String
         let glyph: SnapshotGlyph?
@@ -145,6 +165,7 @@ public struct TypographyRenderer: Sendable {
               cells.reduce(0, { $0 + ($1.glyph?.outline.count ?? 0) }) <= 100_000 else {
             throw TypographyError.resourceLimit("Rendered cells or outline commands")
         }
+        if SheetFinish.isRefined { return try refinedFamilies(fonts, cells: cells, columns: columns, em: em, showCodes: showCodes) }
         var left = 0.0, right = em, top = em, bottom = 0.0
         for cell in cells {
             let s = em / Double(cell.font.unitsPerEm)
@@ -198,6 +219,7 @@ public struct TypographyRenderer: Sendable {
               let bounds = glyph.bounds, !glyph.outline.isEmpty else {
             throw TypographyError.glyphUnavailable(scalar)
         }
+        if SheetFinish.isRefined { return try refinedAnatomy(font: font, glyph: glyph, bounds: bounds, em: em, showCode: showCode) }
         let s = em / Double(font.unitsPerEm)
         let loX = min(0, bounds.minX)
         let hiX = max(glyph.advance, bounds.maxX)
@@ -245,7 +267,7 @@ public struct TypographyRenderer: Sendable {
     }
 }
 
-private enum SVG {
+enum SVG {
     static func n(_ value: Double) -> String { String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), value) }
     static func escape(_ value: String) -> String {
         var result = ""
@@ -280,8 +302,8 @@ private enum SVG {
         "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"\(paint(fill))\" stroke=\"\(paint(stroke))\"/>"
     }
     /// A light ground that stays light on a dark page.
-    static func plate(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> String {
-        "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\" fill=\"#f5f5f5\" stroke=\"none\"/>"
+    static func plate(_ x: Double, _ y: Double, _ w: Double, _ h: Double, radius: Double = 0) -> String {
+        "<rect x=\"\(n(x))\" y=\"\(n(y))\" width=\"\(n(w))\" height=\"\(n(h))\"\(radius > 0 ? " rx=\"\(n(radius))\"" : "") fill=\"#f5f5f5\" stroke=\"none\"/>"
     }
     static func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, color: String, dashed: Bool = false) -> String {
         let dash = dashed ? " stroke-dasharray=\"5 4\"" : ""
@@ -304,12 +326,15 @@ private enum SVG {
 }
 
 extension TypographyRenderer {
-    private struct ShapedRow {
+    struct ShapedRow {
         let font: FontSnapshot
         let run: ShapedRun
         let em: Double
         let label: String
         let lineHeight: Double?
+        /// The role or named instance, where the row has one.
+        var role = ""
+        var coordinates: [AxisCoordinate] = []
 
         /// Bounds in output pixels, in a y-up coordinate system; include the
         /// complete pen advance, ink overhangs and declared vertical metrics.
@@ -423,16 +448,18 @@ extension TypographyRenderer {
             rows = try roles.map { role in
                 let key = try role.sample.resolved()
                 let font = try resolve(role.font, FontEvidence(runs: [key]))
-                return try row(font, key, role.size, role.role + " / " + font.family, role.lineHeight)
+                var made = try row(font, key, role.size, role.role + " / " + font.family, role.lineHeight)
+                made.role = role.role
+                return made
             }
             title = "Type scale"
         default:
             throw TypographyError.invalidRequest("Profile does not accept a shaped sample.")
         }
-        return try renderRows(rows, title: title)
+        return try renderRows(rows, title: title, profile: request.profile, group: d.superfamily)
     }
 
-    private func renderRows(_ rows: [ShapedRow], title: String) throws -> String {
+    private func renderRows(_ rows: [ShapedRow], title: String, profile: SpecimenProfile, group: String? = nil) throws -> String {
         var segments = 0
         for row in rows {
             for glyph in row.run.glyphs {
@@ -440,6 +467,7 @@ extension TypographyRenderer {
                 guard segments <= 100_000 else { throw TypographyError.resourceLimit("Rendered run outlines") }
             }
         }
+        if SheetFinish.isRefined { return try refinedRows(rows, profile: profile, group: group) }
         let extents = rows.map { $0.extent() }
         let sampleWidth = extents.map { $0.right - $0.left }.max() ?? 0
         let width = max(520, sampleWidth + 64)
@@ -551,6 +579,9 @@ extension TypographyRenderer {
             }
         }
         guard outlineCount <= 100_000 else { throw TypographyError.resourceLimit("Atlas outlines.") }
+        if SheetFinish.isRefined {
+            return try refinedAtlas(font: font, block: block, range: Array(range), page: page, pages: block.pageCount(rows: rows), em: em)
+        }
         let cw = max(76, inkWidth + 18), ch = max(90, top - bottom + 42)
         let rowCount = (range.count + 15) / 16
         let width = 112 + 16 * cw, height = 154 + Double(rowCount) * ch
@@ -595,6 +626,7 @@ extension TypographyRenderer {
     }
 
     private func coverageMatrix(fonts: [FontSnapshot], blocks: [UnicodeBlock]) throws -> String {
+        if SheetFinish.isRefined { return try refinedCoverage(fonts: fonts, blocks: blocks) }
         let nameWidth = 296.0, cw = 176.0, ch = 67.0
         let width = max(760, 54 + nameWidth + Double(fonts.count) * cw), height = 166 + Double(blocks.count) * ch
         try checkCanvas(width, height)
@@ -642,6 +674,7 @@ extension TypographyRenderer {
         let (glyph, bounds) = try inkGlyph(font, scalar)
         let allPoints = glyph.outline.flatMap(\.points)
         guard allPoints.count <= 2048 else { throw TypographyError.resourceLimit("Outline study points.") }
+        if SheetFinish.isRefined { return try refinedOutline(font: font, glyph: glyph, bounds: bounds, em: em, showHandles: showHandles) }
         let minX = min(bounds.minX, allPoints.map(\.x).min() ?? bounds.minX)
         let maxX = max(bounds.maxX, allPoints.map(\.x).max() ?? bounds.maxX)
         let minY = min(bounds.minY, allPoints.map(\.y).min() ?? bounds.minY)
@@ -716,6 +749,7 @@ extension TypographyRenderer {
             entries.append((font, glyph, b, scale))
         }
         guard commands <= 100_000 else { throw TypographyError.resourceLimit("Proportion outlines.") }
+        if SheetFinish.isRefined { return try refinedProportions(entries, scalar: scalar, target: target, normalization: normalization) }
         let width = max(560, 52 + widths.reduce(0, +)), height = max(320, top - bottom + 194)
         try checkCanvas(width, height)
         let baseline = 102 + top, title = "Optical comparison / " + scalar
@@ -850,6 +884,7 @@ extension TypographyRenderer {
                 top = max(top, b.maxY * s); bottom = min(bottom, b.minY * s)
             }
         }
+        if SheetFinish.isRefined { return try refinedSpacing(font: font, glyphs: glyphs, em: em) }
         let cw = max(214, right - left + 40)
         let width = max(680, 48 + cw * Double(glyphs.count)), height = max(320, top - bottom + 226)
         try checkCanvas(width, height)
@@ -884,6 +919,10 @@ extension TypographyRenderer {
 
     private func renderFeatureStudy(font: FontSnapshot, profile: SpecimenProfile, inventory: LayoutFeatureInventory,
                                     trials: [FeatureTrial], groups: [[ShapedRun]], em: Double) throws -> String {
+        if SheetFinish.isRefined {
+            guard groups.flatMap({ $0 }).flatMap(\.glyphs).reduce(0, { $0 + $1.outline.count }) <= 100_000 else { throw TypographyError.resourceLimit("Feature study outlines.") }
+            return try refinedFeatures(font: font, profile: profile, inventory: inventory, trials: trials, groups: groups, em: em)
+        }
         let scale = em / Double(font.unitsPerEm)
         let dimensions = groups.map { group in group.map {
             ShapedRow(font: font, run: $0, em: em, label: "", lineHeight: nil).extent()
@@ -998,6 +1037,7 @@ extension TypographyRenderer {
                   font.identity.sha256 == "8376fee074649ece235faba0d157d851f3d93632f0540ad1165feba1aba9ba37" else {
                 throw TypographyError.invalidRequest("Exact OpenMoji 17 catalogue page and color font required.")
             }
+            if SheetFinish.isRefined { return try refinedEmoji(font, evidence, em, p.columns ?? 6, p.showCodepoints ?? false) }
             return try emojiPage(font, evidence, em, p.columns ?? 6, p.showCodepoints ?? true)
         }
         guard d.emojiGroup == nil, d.emojiVersion == nil, p.page == nil, p.pageSize == nil,
@@ -1008,7 +1048,8 @@ extension TypographyRenderer {
         var rows: [ShapedRow] = []
         var columns = 1
         var title = "Variable font — \(font.family)"
-        func add(_ coords: [AxisCoordinate], _ prefix: String = "") throws {
+        func add(_ coords: [AxisCoordinate], _ name: String = "") throws {
+            let prefix = name.isEmpty ? "" : name + " — "
             guard let run = inventory.runs.first(where: { $0.coordinates == coords && $0.run.key.matches(key) }) else {
                 throw TypographyError.shapedRunUnavailable("Exact variable coordinates")
             }
@@ -1017,7 +1058,7 @@ extension TypographyRenderer {
                 let value = raw.hasSuffix(".0") ? String(raw.dropLast(2)) : raw
                 return "\(coordinate.tag) \(value)"
             }.joined(separator: " · ")
-            rows.append(.init(font: font, run: run.run, em: em, label: prefix + values, lineHeight: nil))
+            rows.append(.init(font: font, run: run.run, em: em, label: prefix + values, lineHeight: nil, role: name, coordinates: coords))
         }
         let fixed = d.fixed ?? []
         func checkSample(_ a: AxisSampling, max: Int) throws {
@@ -1050,11 +1091,12 @@ extension TypographyRenderer {
             title += " / named instances"
             for index in indices {
                 let instance = inventory.instances[index]
-                try add(instance.coordinates,instance.name + " — ")
+                try add(instance.coordinates,instance.name)
             }
         default: throw TypographyError.profileNotImplemented(request.profile)
         }
-        if columns == 1 { return try renderRows(rows,title:title) }
+        if columns == 1 { return try renderRows(rows, title: title, profile: request.profile) }
+        if SheetFinish.isRefined, let x = d.x, let y = d.y { return try refinedAxisMatrix(rows, columns: columns, x: x, y: y) }
         let extents = rows.map { $0.extent() }
         let left = extents.map { $0.left }.min() ?? 0, right = extents.map { $0.right }.max() ?? 0
         let up = extents.map { $0.top }.max() ?? 0, down = extents.map { $0.bottom }.min() ?? 0

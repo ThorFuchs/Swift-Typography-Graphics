@@ -15,6 +15,8 @@ public struct SpecimenColors: Hashable, Sendable {
 
     private init() {}
 
+    init(table: [String: String], isDark: Bool) { (self.table, self.isDark) = (table, isDark) }
+
     /// Colors of a document, each `#RRGGBB`. What is nil suits the others.
     ///
     /// - Parameters:
