@@ -157,7 +157,7 @@ not shared design-token-qualified text.
 
 The version is in [VERSION](VERSION). Merging a pull request that changes it lets
 `.github/workflows/release.yml` create the tag and the GitHub release. Depend on the
-package with `.package(url: "https://github.com/ThorFuchs/Swift-Typography-Graphics.git", from: "0.3.0")`
+package with `.package(url: "https://github.com/ThorFuchs/Swift-Typography-Graphics.git", from: "0.4.0")`
 and use `TypographyDiagrams` for the DiagramKit engine. It depends on Swift-Typography 0.3
 and Swift-DiagramKit 0.3 or later, up to the next major version.
 
