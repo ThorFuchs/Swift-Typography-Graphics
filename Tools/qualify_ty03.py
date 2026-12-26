@@ -89,7 +89,7 @@ def qualify(out, paths, native):
         if native:
             bin_path=subprocess.check_output(["swift","build","--show-bin-path"],cwd=ROOT,text=True).strip()
             svg=out/(name+".svg")
-            subprocess.run([str(Path(bin_path)/"typography-atlas"),str(src.resolve()),str(svg.resolve()),*[str(p.resolve()) for p in snapshots]],check=True)
+            subprocess.run([str(Path(bin_path)/"typography-atlas"),"--plain",str(src.resolve()),str(svg.resolve()),*[str(p.resolve()) for p in snapshots]],check=True)
             tree=ET.parse(svg).getroot()
             assert tree.tag==NS+"svg" and 0<float(tree.attrib["width"])<=12000 and 0<float(tree.attrib["height"])<=12000
             assert tree.findall(".//"+NS+"path")

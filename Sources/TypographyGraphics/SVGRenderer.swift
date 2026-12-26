@@ -13,7 +13,7 @@ public struct TypographyRenderer: Sendable {
     /// Whether methods and technical data are in the drawing of a refined specimen. Its description always has them.
     public var showsNotes: Bool
 
-    public init(provider: any FontOutlineProvider, colors: SpecimenColors = .light, finish: SpecimenFinish = .plain,
+    public init(provider: any FontOutlineProvider, colors: SpecimenColors = .light, finish: SpecimenFinish = .refined,
                 showsTitle: Bool = true, showsNotes: Bool = false) {
         self.provider = provider
         self.colors = colors

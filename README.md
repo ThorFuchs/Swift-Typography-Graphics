@@ -63,14 +63,16 @@ than platform-selected specimen text. The Swift renderer is dependency-free.
 
 ## Finish
 
-`TypographyRenderer(provider:colors:finish:showsTitle:showsNotes:)` draws two finishes. `.plain` is the
-default. `.refined` sets the labels in Inter, uses soft areas instead of frames, rounds the numbers and is
+`TypographyRenderer(provider:colors:finish:showsTitle:showsNotes:)` draws two finishes. `.refined` is
+the default: it sets the labels in Inter, uses soft areas instead of frames, rounds the numbers and is
 only as large as its content; the letters are the same outlines. `showsTitle` and `showsNotes` put the
 heading and the technical data into the drawing or leave them to the document. The SVG's description always
 has the notes. `SpecimenColors.refinedDark` is the dark sheet, and any document colors work too.
 
-The command line tool takes `--refined`, and with it `--dark`, `--notes` and `--no-title`. The DiagramKit
-engine still draws the plain finish.
+`.plain` has framed cells and every technical line, as in 0.3.
+
+The command line tool takes `--dark`, `--notes` and `--no-title`, or `--plain`. The DiagramKit engine draws the
+refined finish too; `TypographyDiagramEngine.drawing(for:options:finish:showsTitle:showsNotes:)` takes both.
 
 ## Use as a DiagramKit engine
 

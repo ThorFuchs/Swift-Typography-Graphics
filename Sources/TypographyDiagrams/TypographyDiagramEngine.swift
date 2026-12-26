@@ -95,7 +95,7 @@ public struct TypographyDrawing: Sendable {
 public final class TypographyDiagramEngine: DiagramEngine {
     /// The version of the engine's output. It changes whenever the artwork for an equal request
     /// and equal font evidence can change.
-    public nonisolated static let engineVersion = "typography-graphics-0.4.0"
+    public nonisolated static let engineVersion = "typography-graphics-0.4.1"
     /// The package that provides the engine.
     public nonisolated static let packageName = "Swift-Typography-Graphics"
     /// The longest source, in UTF-8 bytes; the limit of `SpecimenRequest.decodeJSON`.
@@ -167,25 +167,31 @@ public final class TypographyDiagramEngine: DiagramEngine {
     // MARK: Drawing
 
     /// The colors of a document style. A color with alpha counts as the opaque one.
-    nonisolated static func colors(of style: DiagramStyle?) throws(DiagramError) -> SpecimenColors {
-        guard let style, !style.isEmpty else { return .light }
+    nonisolated static func colors(of style: DiagramStyle?, finish: SpecimenFinish) throws(DiagramError) -> SpecimenColors {
+        guard let style, !style.isEmpty else { return finish == .refined ? .refined : .light }
         do { try style.validate() } catch let error as DiagramError { throw error } catch { throw .invalidOptions("\(error)") }
         func hex(_ c: DiagramColor?) -> String? { c.map { DiagramColor(red: $0.red, green: $0.green, blue: $0.blue).hex } }
         let accent = style.accent ?? style.palette.first
         return SpecimenColors(background: hex(style.background), ink: hex(style.ink), line: hex(style.lineColor), accent: hex(accent),
-                              second: hex(style.palette.first { $0 != accent }))
+                              second: hex(style.palette.first { $0 != accent }), finish: finish)
     }
 
     /// Decodes and draws a request as SVG, synchronously on the calling thread. Available on
     /// every platform.
-    public nonisolated static func drawing(for request: DiagramRequest, options: TypographyDiagramOptions)
+    ///
+    /// - Parameters:
+    ///   - finish: How the specimen is finished.
+    ///   - showsTitle: Whether a refined specimen has its heading.
+    ///   - showsNotes: Whether methods and technical data are in the drawing of a refined specimen.
+    public nonisolated static func drawing(for request: DiagramRequest, options: TypographyDiagramOptions, finish: SpecimenFinish = .refined,
+                                           showsTitle: Bool = true, showsNotes: Bool = false)
         throws(DiagramError) -> TypographyDrawing {
         guard request.language == .typography else { throw .unsupportedLanguage(request.language) }
         try options.validate()
         if let prefix = request.idPrefix, !isValidIDPrefix(prefix) {
             throw .invalidOptions("idPrefix must be 1 to 64 ASCII letters, digits, - or _, starting with a letter")
         }
-        let colors = try colors(of: request.style)
+        let colors = try colors(of: request.style, finish: finish)
         let bytes = Data(request.source.utf8)
         guard bytes.count <= maximumSourceLength else { throw .tooLong(limit: maximumSourceLength) }
         let specimen: SpecimenRequest
@@ -196,7 +202,7 @@ public final class TypographyDiagramEngine: DiagramEngine {
         }
         let svg: String
         do {
-            svg = try TypographyRenderer(provider: options.provider, colors: colors).render(specimen)
+            svg = try TypographyRenderer(provider: options.provider, colors: colors, finish: finish, showsTitle: showsTitle, showsNotes: showsNotes).render(specimen)
         } catch let error as TypographyError {
             throw diagramError(error)
         } catch {

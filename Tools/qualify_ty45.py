@@ -75,7 +75,7 @@ def qualify(roboto, emoji, catalog, out, native):
             assert wanted>0
         if native:
             svg=out/(name+".svg")
-            subprocess.run([str(ROOT/".build/debug/typography-atlas"),str(target/"request.json"),str(svg),*map(str,paths)],check=True)
+            subprocess.run([str(ROOT/".build/debug/typography-atlas"),"--plain",str(target/"request.json"),str(svg),*map(str,paths)],check=True)
             tree=ET.parse(svg)
             paths_svg=tree.findall(".//s:path",ns)
             assert len(paths_svg)==wanted,(name,len(paths_svg),wanted)
