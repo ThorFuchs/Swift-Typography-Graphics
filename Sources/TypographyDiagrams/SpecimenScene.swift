@@ -1,10 +1,11 @@
 import Foundation
+import TypographyGraphics
 
 /// The drawing of one specimen SVG, read back element by element.
 ///
 /// ``TypographyRenderer`` writes a small, fixed subset of SVG: rectangles, lines, circles,
-/// glyph outlines with a translate-and-scale transform, and `sans-serif` labels, grouped by
-/// `<g>` elements that carry `data-*` evidence. ``SpecimenScene/init(svg:)`` reads exactly that
+/// glyph outlines with a translate-and-scale transform, and labels in `sans-serif` or, in the
+/// refined finish, Inter, grouped by `<g>` elements that carry `data-*` evidence. ``SpecimenScene/init(svg:)`` reads exactly that
 /// subset and rejects everything else, so the PDF never silently drops what the SVG shows.
 public struct SpecimenScene: Sendable, Equatable {
     /// An sRGB colour from a `#rrggbb` paint.
@@ -34,9 +35,16 @@ public struct SpecimenScene: Sendable, Equatable {
         /// A glyph outline: drawn at `translate(x y) scale(scaleX scaleY)` and filled with the
         /// non-zero rule.
         case path(segments: [Segment], x: Double, y: Double, scaleX: Double, scaleY: Double, fill: Color, opacity: Double)
+        /// A rectangle with round corners and no stroke, from a refined specimen.
+        case roundedRect(x: Double, y: Double, width: Double, height: Double, radius: Double, fill: Color)
+        /// A label of a refined specimen in Inter, regular or semibold, that starts at, is centered on or ends at `x`.
+        case label(x: Double, y: Double, size: Double, bold: Bool, anchor: Anchor, fill: Color, value: String)
         /// A `sans-serif` label whose baseline starts at (`x`, `y`).
         case text(x: Double, y: Double, size: Double, fill: Color, value: String)
     }
+
+    /// Where a label stands relative to its `x`.
+    public enum Anchor: String, Sendable, Equatable { case start, middle, end }
 
     /// The width of the page, in points.
     public let width: Double
@@ -92,6 +100,11 @@ private struct Reader {
             throw E("expected the document <title>")
         }
         let title = try content(until: "title")
+        if peek("<desc>") {
+            // The notes of a refined specimen: read aloud, not drawn.
+            _ = try openTag()
+            _ = try content(until: "desc")
+        }
         try children(of: "svg", width: width, height: height)
         while index < bytes.count, [9, 10, 13, 32].contains(bytes[index]) { index += 1 }
         guard index == bytes.count else { throw E("content after </svg>") }
@@ -120,14 +133,22 @@ private struct Reader {
                 _ = try content(until: "title")
             case "rect":
                 guard tag.selfClosing else { throw E("<rect> must be empty") }
-                try tag.allow(["x", "y", "width", "height", "fill", "stroke"])
+                try tag.allow(["x", "y", "width", "height", "rx", "fill", "stroke"])
                 if tag.attributes["width"] == "100%" {
                     guard tag.attributes["height"] == "100%", tag.attributes["x"] == nil, tag.attributes["y"] == nil,
-                          tag.attributes["stroke"] == nil else { throw E("unexpected page background") }
+                          tag.attributes["stroke"] == nil, tag.attributes["rx"] == nil else { throw E("unexpected page background") }
                     elements.append(.rect(x: 0, y: 0, width: width, height: height, fill: try tag.paint("fill"), stroke: nil))
                 } else {
                     let w = try tag.number("width"), h = try tag.number("height")
                     guard w >= 0, h >= 0 else { throw E("negative rectangle") }
+                    if tag.attributes["rx"] != nil {
+                        let radius = try tag.number("rx")
+                        guard radius >= 0, 2 * radius <= min(w, h) + 0.01, let fill = try tag.paint("fill"), try tag.paint("stroke") == nil else {
+                            throw E("unexpected round corners")
+                        }
+                        elements.append(.roundedRect(x: try tag.number("x"), y: try tag.number("y"), width: w, height: h, radius: radius, fill: fill))
+                        continue
+                    }
                     elements.append(.rect(x: try tag.number("x"), y: try tag.number("y"), width: w, height: h,
                                           fill: try tag.paint("fill"), stroke: try tag.paint("stroke")))
                 }
@@ -158,12 +179,22 @@ private struct Reader {
                                       fill: fill, opacity: opacity))
             case "text":
                 guard !tag.selfClosing else { throw E("<text> must have content") }
-                try tag.allow(["x", "y", "font-family", "font-size", "fill"])
-                guard tag.attributes["font-family"] == "sans-serif", let fill = try tag.paint("fill") else {
+                let isInter = tag.attributes["font-family"] == InterMetrics.fontFamily
+                try tag.allow(isInter ? ["x", "y", "font-family", "font-size", "font-weight", "text-anchor", "fill"] : ["x", "y", "font-family", "font-size", "fill"])
+                guard isInter || tag.attributes["font-family"] == "sans-serif", let fill = try tag.paint("fill") else {
                     throw E("unexpected label font or paint")
                 }
                 let size = try tag.number("font-size")
                 guard size > 0, size <= 1000 else { throw E("invalid font-size") }
+                if isInter {
+                    let weight = tag.attributes["font-weight"]
+                    guard weight == nil || weight == "600", let anchor = SpecimenScene.Anchor(rawValue: tag.attributes["text-anchor"] ?? "start") else {
+                        throw E("unexpected label weight or anchor")
+                    }
+                    elements.append(.label(x: try tag.number("x"), y: try tag.number("y"), size: size, bold: weight != nil, anchor: anchor, fill: fill,
+                                           value: try content(until: "text")))
+                    continue
+                }
                 elements.append(.text(x: try tag.number("x"), y: try tag.number("y"), size: size, fill: fill,
                                       value: try content(until: "text")))
             default:

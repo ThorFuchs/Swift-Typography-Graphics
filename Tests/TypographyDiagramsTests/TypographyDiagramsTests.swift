@@ -104,6 +104,7 @@ final class TypographyDiagramsTests: XCTestCase {
                 XCTAssertEqual(segments.first, .move(0, 0))
                 XCTAssertEqual(segments.last, .close)
             case .text: kinds.insert("text")
+            case .roundedRect, .label: XCTFail("belongs to the refined finish")
             }
         }
         XCTAssertTrue(kinds.isSuperset(of: ["rect", "line", "dashed", "path", "text"]), "\(kinds)")
