@@ -38,7 +38,7 @@ final class TypographyGraphicsTests: XCTestCase {
     }
 
     func testGridStatesAndDeterminism() throws {
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]), finish: .plain)
         let request = SpecimenRequest(profile: .glyphGrid,
                                       data: .init(font: identity, scalars: ["U+0041", "U+0061", "U+0020", "U+0042"]))
         let svg = try engine.render(request)
@@ -49,7 +49,7 @@ final class TypographyGraphicsTests: XCTestCase {
     }
 
     func testIdentityProfiles() throws {
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]), finish: .plain)
         for p in [SpecimenProfile.fontCard, .alphabet, .numerals] {
             let svg = try engine.render(.init(profile: p, data: .init(font: identity, scalars: ["U+0041"])))
             XCTAssertTrue(svg.contains("<path"), p.rawValue)
@@ -57,7 +57,7 @@ final class TypographyGraphicsTests: XCTestCase {
     }
 
     func testAnatomyAndComparison() throws {
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity), makeFont(other)]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity), makeFont(other)]), finish: .plain)
         let anatomy = try engine.render(.init(profile: .glyphAnatomy, data: .init(font: identity, glyph: "U+0041")))
         XCTAssertTrue(anatomy.contains("baseline 0.000"))
         XCTAssertTrue(anatomy.contains("U+0041"))
@@ -69,7 +69,7 @@ final class TypographyGraphicsTests: XCTestCase {
     }
 
     func testFailClosed() throws {
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]), finish: .plain)
         XCTAssertThrowsError(try engine.render(.init(profile: .axisMatrix, data: .init(font: identity)))) {
             XCTAssertEqual($0 as? TypographyError, .invalidRequest("Variable face and sample required."))
         }
@@ -108,7 +108,7 @@ extension TypographyGraphicsTests {
     func testTY01RegistryAndAllShapedProfiles() throws {
         XCTAssertEqual(SpecimenProfile.allCases.filter(\.hasTY01Renderer).count, 11)
         let font = try shapedFont(identity), cut = try shapedFont(other, style: "Bold")
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, cut]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, cut]), finish: .plain)
         let sample = TextSample(kind: .text, value: "AV")
         let requests: [SpecimenRequest] = [
             .init(profile: .fontCard, data: .init(font: identity, sample: sample)),
@@ -138,7 +138,7 @@ extension TypographyGraphicsTests {
 
     func testShapingFailClosed() throws {
         let font = try shapedFont(identity)
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, try shapedFont(other, family: "Different")]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font, try shapedFont(other, family: "Different")]), finish: .plain)
         let sample = TextSample(kind: .text, value: "AV")
         let missing = TextSample(kind: .text, value: "VA")
         XCTAssertThrowsError(try engine.render(.init(profile: .pangram, data: .init(font: identity, sample: missing))))
@@ -186,7 +186,7 @@ extension TypographyGraphicsTests {
     func testAtlasAndCoverageFailClosed() throws {
         let block = try UnicodeRepertoire.block("basic-latin")
         let font = atlasFont(identity, block: block)
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]), finish: .plain)
         let d = SpecimenData(font: identity, block: block.id, unicodeVersion: UnicodeRepertoire.version)
         let request = SpecimenRequest(profile: .unicodeBlock, data: d)
         let svg = try engine.render(request)
@@ -202,7 +202,7 @@ extension TypographyGraphicsTests {
             data: .init(fonts: [identity], blocks: ["arrows"], unicodeVersion: UnicodeRepertoire.version))))
         XCTAssertThrowsError(try engine.render(.init(profile: .unicodeBlock, data: d, properties: .init(page: 2))))
         XCTAssertThrowsError(try engine.render(.init(profile: .unicodeBlock, data: .init(font: identity, block: block.id, unicodeVersion: "17.0.0"))))
-        let incomplete = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]))
+        let incomplete = TypographyRenderer(provider: try SnapshotFontProvider([makeFont(identity)]), finish: .plain)
         XCTAssertThrowsError(try incomplete.render(request))
         XCTAssertThrowsError(try incomplete.render(.init(profile: .glyphGrid, data: .init(font: identity, probe: "astronomy"))))
         XCTAssertThrowsError(try engine.render(.init(profile: .fontCard, data: .init(font: identity, block: block.id))))
@@ -227,7 +227,7 @@ extension TypographyGraphicsTests {
             outline: [.init(.move, [.init(0,0)]), .init(.quadratic, [.init(300,1400), .init(600,0)]), .init(.close)])
         let a = FontSnapshot(identity: identity, family: "Curve", style: "Regular", unitsPerEm: 1000,
             ascender: 800, descender: -200, xHeight: 450, capHeight: 700, inspectedScalars: ["U+0041"], glyphs: [curve])
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([a, makeFont(other)]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([a, makeFont(other)]), finish: .plain)
         let outline = try engine.render(.init(profile: .outlinePoints, data: .init(font: identity, glyph: "U+0041")))
         XCTAssertTrue(outline.contains("1 control occurrences"))
         XCTAssertEqual(outline.components(separatedBy: "<circle ").count - 1, 2)
@@ -283,7 +283,7 @@ extension TypographyGraphicsTests {
 
     func testSpacingAndActualFeatureResult() throws {
         let font = try featureFont(identity)
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]), finish: .plain)
         let spacing = try engine.render(.init(profile: .spacing, data: .init(font: identity, scalars: ["U+0041","U+0020"])))
         XCTAssertTrue(spacing.contains("data-advance=\"600.000\""))
         XCTAssertTrue(spacing.contains("Mapped without ink bounds"))
@@ -297,7 +297,7 @@ extension TypographyGraphicsTests {
         XCTAssertTrue(svg.contains("Delta -100.000 font units"))
         XCTAssertTrue(svg.contains("Position changed"))
         XCTAssertTrue(svg.contains("kern=1"))
-        let unchanged = TypographyRenderer(provider: try SnapshotFontProvider([featureFont(identity, unchanged: true)]))
+        let unchanged = TypographyRenderer(provider: try SnapshotFontProvider([featureFont(identity, unchanged: true)]), finish: .plain)
         XCTAssertTrue(try unchanged.render(req).contains("No observed difference"))
         let custom = SpecimenRequest(profile: .featureProof, data: .init(font: identity, sample: sample, trials: [
             .init(label:"Disabled",features:[.init("kern",0)]),
@@ -307,7 +307,7 @@ extension TypographyGraphicsTests {
 
     func testTY03FailsClosed() throws {
         let font = try featureFont(identity)
-        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]))
+        let engine = TypographyRenderer(provider: try SnapshotFontProvider([font]), finish: .plain)
         let sample = TextSample(kind: .text, value: "AV")
         XCTAssertThrowsError(try featureFont(identity, version: 2).validate())
         XCTAssertThrowsError(try engine.render(.init(profile: .kerningPairs, data: .init(font: identity, samples: [.init(kind: .text, value: "ABC")]))))
@@ -333,7 +333,7 @@ extension TypographyGraphicsTests {
         let inv = VariationEvidence(axes:[axis],instances:[.init(index:0,name:"Regular",coordinates:coordinates)],
                                     runs:[.init(coordinates:coordinates,run:run),.init(coordinates:heavy,run:run)])
         let font = FontSnapshot(version:5,identity:identity,family:"Test",style:"Variable",unitsPerEm:1000,ascender:800,descender:-200,inspectedScalars:[],glyphs:[],variation:inv)
-        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]))
+        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]), finish: .plain)
         let req = SpecimenRequest(profile:.axisStrip,data:.init(font:identity,sample:sample,x:.init(tag:"wght",values:[400,900])))
         let svg = try renderer.render(req)
         XCTAssertEqual(svg,try renderer.render(req))
@@ -354,7 +354,7 @@ extension TypographyGraphicsTests {
         let proof = EmojiEvidence(group:"smileys-emotion",version:"17.0.0",page:1,pageSize:2,total:2,entries:[entry,missing])
         let font = FontSnapshot(version:6,identity:ref,family:"Synthetic",style:"Test",unitsPerEm:1000,ascender:800,descender:-200,
                                 inspectedScalars:[],glyphs:[],emoji:proof)
-        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]))
+        let renderer = TypographyRenderer(provider:try SnapshotFontProvider([font]), finish: .plain)
         let req = SpecimenRequest(profile:.emojiAtlas,data:.init(font:ref,emojiGroup:"smileys-emotion",emojiVersion:"17.0.0"),properties:.init(pageSize:2))
         let svg = try renderer.render(req)
         XCTAssertTrue(svg.contains("fill=\"#ff0000\""))

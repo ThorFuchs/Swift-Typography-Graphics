@@ -26,12 +26,15 @@ public struct SpecimenColors: Hashable, Sendable {
     ///   - accent: measures, their numbers and bars.
     ///   - second: ink bounds and control points. Nil keeps the orange of the light sheet, which always marks
     ///     what is missing.
-    public init(background: String? = nil, ink: String? = nil, line: String? = nil, accent: String? = nil, second: String? = nil) {
+    ///   - finish: whose neutral colors stand in for the ones that are nil.
+    public init(background: String? = nil, ink: String? = nil, line: String? = nil, accent: String? = nil, second: String? = nil,
+                finish: SpecimenFinish = .refined) {
         guard background != nil || ink != nil || line != nil || accent != nil || second != nil else {
-            self = .light
+            self = finish == .refined ? .refined : .light
             return
         }
-        let lightPage = RGB("#fffcf6"), darkInk = RGB("#192e3d"), white = RGB("#ffffff")
+        let base = finish == .refined ? SpecimenColors.refined : .light
+        let lightPage = RGB(base.paint("#fffcf6")), darkInk = RGB(base.paint("#192e3d")), white = RGB("#ffffff")
         let given = ink.map(RGB.init)
         let page = background.map(RGB.init) ?? (given.map { $0.luminance > 0.4 ? darkInk : lightPage } ?? lightPage)
         let text = given ?? (darkInk.contrast(page) >= white.contrast(page) ? darkInk : white)
@@ -43,13 +46,13 @@ public struct SpecimenColors: Hashable, Sendable {
         }
         let quiet = stride(from: 0.4, to: 0, by: -0.04).lazy.map { text.mixed(page, $0) }
             .first { $0.contrast(page) >= 4.5 && $0.contrast(card) >= 4.5 } ?? text
-        let frame = line.map(RGB.init) ?? page.mixed(text, 0.15), base = line.map(RGB.init) ?? page.mixed(text, 0.22)
-        let measure = RGB(accent ?? "#087b78"), orange = RGB("#c27c3e"), other = second.map(RGB.init) ?? orange
+        let frame = line.map(RGB.init) ?? page.mixed(text, 0.15), rule = line.map(RGB.init) ?? page.mixed(text, 0.22)
+        let measure = RGB(accent ?? base.paint("#087b78")), orange = RGB(base.paint("#c27c3e")), other = second.map(RGB.init) ?? orange
         isDark = page.luminance < 0.18
         table = [
             "#fffcf6": page, "#192e3d": text, "#526473": quiet,
             "#ffffff": card, "#f8faf9": card, "#f5f4ed": card, "#f2f4f2": card, "#f0f5f1": card,
-            "#d8dfdf": frame, "#c5d2d1": base, "#a2b1b8": page.mixed(text, 0.35), "#e5ded2": track,
+            "#d8dfdf": frame, "#c5d2d1": rule, "#a2b1b8": page.mixed(text, 0.35), "#e5ded2": track,
             "#087b78": visible(measure, 4.5), "#6c9e9a": visible(measure, 3).mixed(page, 0.25),
             "#c27c3e": visible(other, 3), "#b86f39": visible(other, 3), "#8e482d": visible(orange, 4.5),
             // The states of a character table: without outline, missing, not eligible.

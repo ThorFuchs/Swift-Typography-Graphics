@@ -63,7 +63,7 @@ final class RefinedTests: XCTestCase {
             }.sorted()
         }
         for (name, request) in try requests() {
-            XCTAssertEqual(try outlines(TypographyRenderer(provider: provider).render(request)),
+            XCTAssertEqual(try outlines(TypographyRenderer(provider: provider, finish: .plain).render(request)),
                            try outlines(TypographyRenderer(provider: provider, finish: .refined).render(request)), name)
         }
     }

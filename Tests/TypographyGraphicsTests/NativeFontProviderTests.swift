@@ -105,7 +105,7 @@ final class NativeFontProviderTests: XCTestCase {
         let request = SpecimenRequest(profile: .superfamily, data: SpecimenData(
             fonts: [sans, mono], sample: TextSample(kind: .preset, value: "sample.mixed-case"), superfamily: "Gallery"))
         let svg = try TypographyRenderer(provider: NativeFontProvider.bundled()).render(request)
-        XCTAssertTrue(svg.contains("Superfamily / Gallery"))
+        XCTAssertTrue(svg.contains("Gallery"))
         XCTAssertTrue(svg.contains("Cascadia Mono"))
     }
 }

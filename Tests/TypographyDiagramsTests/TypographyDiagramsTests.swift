@@ -62,7 +62,7 @@ final class TypographyDiagramsTests: XCTestCase {
         let descriptor = try XCTUnwrap(registry.descriptor(for: .typography))
         XCTAssertEqual(descriptor.sourceFormat, .json)
         XCTAssertEqual(descriptor.upstreamVersion, "fixture-1")
-        XCTAssertEqual(descriptor.engineVersion, "typography-graphics-0.4.0+fixture-1")
+        XCTAssertEqual(descriptor.engineVersion, "typography-graphics-0.4.1+fixture-1")
         XCTAssertEqual(descriptor.maximumSourceLength, 65_536)
         XCTAssertFalse(descriptor.supportsDarkAppearance)
         XCTAssertFalse(registry.isLoaded(.typography))
@@ -76,10 +76,13 @@ final class TypographyDiagramsTests: XCTestCase {
         let drawing = try TypographyDiagramEngine.drawing(for: request(source), options: options)
         let direct = try TypographyRenderer(provider: options.provider).render(SpecimenRequest.decodeJSON(Data(source.utf8)))
         XCTAssertEqual(drawing.svg, direct)
+        let plain = try TypographyDiagramEngine.drawing(for: request(source), options: options, finish: .plain).svg
+        XCTAssertEqual(plain, try TypographyRenderer(provider: options.provider, finish: .plain).render(SpecimenRequest.decodeJSON(Data(source.utf8))))
+        XCTAssertTrue(direct.contains("Inter,") && !plain.contains("Inter,"), "the refined finish is the default")
         XCTAssertEqual(drawing.provenance.faces, [Self.identity])
         XCTAssertEqual(drawing.provenance.profile, "typography.repertoire.glyph-grid")
         XCTAssertEqual(drawing.provenance.keywords.last, "face=fixture.geometry@\(String(repeating: "a", count: 64))#0")
-        XCTAssertEqual(drawing.scene.title, "Test & Outline — Proof")
+        XCTAssertEqual(drawing.scene.title, "Test & Outline Proof")
         XCTAssertGreaterThan(drawing.scene.width, 0)
         let paths = drawing.scene.elements.filter { if case .path = $0 { true } else { false } }
         XCTAssertEqual(paths.count, 1)
@@ -91,7 +94,7 @@ final class TypographyDiagramsTests: XCTestCase {
         let options = try options()
         let anatomy = try TypographyDiagramEngine.drawing(
             for: request(source("typography.geometry.glyph-anatomy", data: #"{"font":\#(face),"glyph":"U+0041"}"#,
-                                properties: #"{"emSize":320}"#)), options: options)
+                                properties: #"{"emSize":320}"#)), options: options, finish: .plain)
         var kinds = Set<String>()
         for element in anatomy.scene.elements {
             switch element {
@@ -109,7 +112,7 @@ final class TypographyDiagramsTests: XCTestCase {
         }
         XCTAssertTrue(kinds.isSuperset(of: ["rect", "line", "dashed", "path", "text"]), "\(kinds)")
         let outline = try TypographyDiagramEngine.drawing(
-            for: request(source("typography.geometry.outline-points", data: #"{"font":\#(face),"glyph":"U+0041"}"#)), options: options)
+            for: request(source("typography.geometry.outline-points", data: #"{"font":\#(face),"glyph":"U+0041"}"#)), options: options, finish: .plain)
         XCTAssertTrue(outline.scene.elements.contains { if case .circle = $0 { true } else { false } })
     }
 
@@ -197,7 +200,7 @@ final class TypographyDiagramsTests: XCTestCase {
         #if canImport(CoreGraphics) && canImport(CoreText)
         let artwork = try await registry.render(grid)
         XCTAssertEqual(registry.cached(grid), .success(artwork))
-        XCTAssertEqual(artwork.engineVersion, "typography-graphics-0.4.0+fixture-1")
+        XCTAssertEqual(artwork.engineVersion, "typography-graphics-0.4.1+fixture-1")
         try Self.checkPDF(artwork)
         #else
         do { _ = try await registry.render(grid); XCTFail("expected no PDF") } catch let error as DiagramError {

@@ -2,17 +2,17 @@ import Foundation
 
 /// How a specimen is finished. The outlines and measures it shows are the same.
 public enum SpecimenFinish: String, Hashable, Sendable, CaseIterable {
-    /// Framed cells and every technical line. The default.
+    /// Framed cells and every technical line.
     case plain
-    /// Labels in Inter, soft areas instead of frames, rounded numbers. The sheet is only as large as its content.
+    /// Labels in Inter, soft areas instead of frames, rounded numbers. The sheet is only as large as its content. The default.
     case refined
 }
 
 /// What a specimen is drawn with besides its request and colors.
 struct SheetFinish: Sendable {
-    var finish = SpecimenFinish.plain
+    var finish = SpecimenFinish.refined
     var showsTitle = true
-    var showsNotes = true
+    var showsNotes = false
 
     static var isRefined: Bool { current.finish == .refined }
     @TaskLocal static var current = SheetFinish()

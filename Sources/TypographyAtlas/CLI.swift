@@ -6,11 +6,11 @@ struct TypographyAtlas {
     static func main() throws {
         let all = Array(CommandLine.arguments.dropFirst())
         let flags = Set(all.filter { $0.hasPrefix("--") }), args = all.filter { !$0.hasPrefix("--") }
-        guard flags.isSubset(of: ["--refined", "--dark", "--notes", "--no-title"]), flags.isEmpty || flags.contains("--refined") else {
-            throw TypographyError.invalidRequest("Options: --refined, and with it --dark, --notes and --no-title")
+        guard flags.isSubset(of: ["--dark", "--notes", "--no-title"]) || flags == ["--plain"] else {
+            throw TypographyError.invalidRequest("Options: --dark, --notes and --no-title, or --plain")
         }
         guard args.count >= 3, args.count <= 34 else {
-            throw TypographyError.invalidRequest("Usage: typography-atlas [--refined [--dark] [--notes] [--no-title]] REQUEST.json OUTPUT.svg SNAPSHOT.json [SNAPSHOT.json ...]")
+            throw TypographyError.invalidRequest("Usage: typography-atlas [--plain | [--dark] [--notes] [--no-title]] REQUEST.json OUTPUT.svg SNAPSHOT.json [SNAPSHOT.json ...]")
         }
         func read(_ path: String, maximum: Int) throws -> Data {
             let url = URL(fileURLWithPath: path)
@@ -27,7 +27,7 @@ struct TypographyAtlas {
         }
         let provider = try SnapshotFontProvider(snapshots)
         let svg = try TypographyRenderer(
-            provider: provider, colors: flags.contains("--dark") ? .refinedDark : .light, finish: flags.contains("--refined") ? .refined : .plain,
+            provider: provider, colors: flags.contains("--dark") ? .refinedDark : .light, finish: flags.contains("--plain") ? .plain : .refined,
             showsTitle: !flags.contains("--no-title"), showsNotes: flags.contains("--notes")).render(request)
         let out = URL(fileURLWithPath: args[1])
         try Data(svg.utf8).write(to: out, options: .withoutOverwriting)

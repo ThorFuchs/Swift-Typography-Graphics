@@ -9,7 +9,7 @@ final class DocumentStyleTests: XCTestCase {
     static let styles = [
         DiagramStyle(ink: DiagramColor(hex: "#3B0A45"), background: DiagramColor(hex: "#FFF4D6"), lineColor: DiagramColor(hex: "#A0522D"),
                      accent: DiagramColor(hex: "#C2185B"), palette: ["#C2185B", "#5D4037"].compactMap { DiagramColor(hex: $0) }),
-        DiagramStyle(ink: DiagramColor(hex: "#F5F5F7"), background: DiagramColor(hex: "#1C1C1E"), accent: DiagramColor(hex: "#0091FF"),
+        DiagramStyle(ink: DiagramColor(hex: "#F0F0F4"), background: DiagramColor(hex: "#1C1C1E"), accent: DiagramColor(hex: "#0091FF"),
                      palette: ["#0091FF", "#30D158"].compactMap { DiagramColor(hex: $0) }),
     ]
 
