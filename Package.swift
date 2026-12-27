@@ -10,8 +10,8 @@ let package = Package(
         .executable(name: "typography-atlas", targets: ["TypographyAtlas"])
     ],
     dependencies: [
-        // Until the release after 0.3.2, which reads COLR version 1 (Swift-Typography #48). On Swift-Fonts 0.3 or later.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", revision: "4662e07f3fe79500e0e15c7bf2d98fa638150ae9"),
+        // 0.3.3 reads COLR version 1, the artwork of colour emoji. On Swift-Fonts 0.3 or later.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.3"),
         .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", from: "0.3.2"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.3.1"),
     ],
