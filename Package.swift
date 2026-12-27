@@ -10,8 +10,9 @@ let package = Package(
         .executable(name: "typography-atlas", targets: ["TypographyAtlas"])
     ],
     dependencies: [
-        // 0.3.2 shapes the euro sign in Latin runs. On Swift-Fonts 0.3 or later.
-        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.2"),
+        // 0.3.3 reads COLR version 1, the artwork of colour emoji. On Swift-Fonts 0.3 or later.
+        .package(url: "https://github.com/ThorFuchs/Swift-Typography.git", from: "0.3.3"),
+        .package(url: "https://github.com/ThorFuchs/Swift-Fonts.git", from: "0.3.2"),
         .package(url: "https://github.com/ThorFuchs/Swift-DiagramKit.git", from: "0.3.1"),
     ],
     targets: [
@@ -23,7 +24,9 @@ let package = Package(
             .product(name: "DiagramKit", package: "Swift-DiagramKit"),
         ]),
         .executableTarget(name: "TypographyAtlas", dependencies: ["TypographyGraphics"]),
-        .testTarget(name: "TypographyGraphicsTests", dependencies: ["TypographyGraphics"]),
+        .testTarget(name: "TypographyGraphicsTests", dependencies: [
+            "TypographyGraphics", .product(name: "FontPackEmoji", package: "Swift-Fonts"),
+        ]),
         .testTarget(name: "TypographyDiagramsTests", dependencies: ["TypographyDiagrams", "TypographyGraphics"])
     ]
 )

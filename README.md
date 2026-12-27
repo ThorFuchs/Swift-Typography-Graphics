@@ -74,6 +74,21 @@ has the notes. `SpecimenColors.refinedDark` is the dark sheet, and any document 
 The command line tool takes `--dark`, `--notes` and `--no-title`, or `--plain`. The DiagramKit engine draws the
 refined finish too; `TypographyDiagramEngine.drawing(for:options:finish:showsTitle:showsNotes:)` takes both.
 
+## Colour emoji
+
+`ColorGlyphRun` draws the vector artwork of a colour font (COLR version 0 and 1) from Swift-Typography:
+
+```swift
+let face = try resolver.outlineFace(FaceRequest(.familyID("blobmoji-2"), size: 12, resourceKind: .emoji))
+let run = try ColorGlyphRun("👩🏽‍🚀🇩🇪", face: face)
+run.draw(in: context, at: origin, size: 32, flipped: true)  // CGContext, for example from SwiftUI's Canvas
+let document = run.svg(size: 32)                             // every platform
+```
+
+Link the font pack that holds the family, here `FontPackEmoji`. The SVG needs a viewer that supports masks and
+`mix-blend-mode`. Emoji stored as pictures, such as Noto 3D Emoji, are refused with the format's name. Sweep gradients,
+repeated gradients and the modes source-out, atop, xor and plus throw `ColorGlyphDrawingError`; no packed font uses them.
+
 ## Use as a DiagramKit engine
 
 The `TypographyDiagrams` product registers the specimens with
